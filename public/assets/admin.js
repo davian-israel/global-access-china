@@ -42,7 +42,13 @@
           h('td', { text: o.ship_method }),
           h('td', { text: G.money(o.total_usd) })));
       });
-      out.appendChild(h('div', { class: 'stack' }, filter,
+      var usageBox = h('div', { class: 'panel small', text: 'Loading Taobao API usage…' });
+      G.api('/admin/usage', { auth: auth }).then(function (u) {
+        usageBox.textContent = '';
+        usageBox.appendChild(h('strong', { text: u.liveSource ? 'Taobao API usage' : 'Taobao API: not connected (sample products)' }));
+        if (u.liveSource) usageBox.appendChild(h('div', { text: 'Today: ' + u.today + ' calls' + (u.dailyLimit ? ' of ' + u.dailyLimit + ' allowed' : '') + ' · Last 30 days: ' + u.last30Days + ' calls, about ¥' + u.estCostLast30DaysCny + ' ($' + u.estCostLast30DaysUsd + ') at ¥' + u.cnyPerCallAssumed + '/call' }));
+      }).catch(function () { usageBox.textContent = 'Usage unavailable.'; });
+      out.appendChild(h('div', { class: 'stack' }, usageBox, filter,
         h('div', { class: 'panel scroll' }, h('table', { class: 'admin' }, h('thead', null, h('tr', null, ['Order', 'Created', 'Customer', 'Status', 'Ship', 'Total'].map(function (t) { return h('th', { text: t }); }))), tb)),
         rows.length ? null : h('p', { class: 'muted', text: 'No orders yet.' })));
     }).catch(function (e) { G.showError(out, e); });

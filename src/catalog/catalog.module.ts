@@ -7,6 +7,7 @@ import { TranslationService } from './translation.service';
 import { OneboundSource } from './onebound.source';
 import { SampleSource } from './sample.source';
 import { PRODUCT_SOURCE } from './product-source.interface';
+import { DbService } from '../db/db.service';
 
 @Module({
   controllers: [CatalogController],
@@ -18,11 +19,11 @@ import { PRODUCT_SOURCE } from './product-source.interface';
       // Live Taobao data once TAOBAO_API_KEY is set; sample catalogue until then.
       // An OTAPI adapter plugs in here the same way once OTCommerce sends its docs.
       provide: PRODUCT_SOURCE,
-      inject: [ConfigService],
-      useFactory: (config: ConfigService) => {
+      inject: [ConfigService, DbService],
+      useFactory: (config: ConfigService, db: DbService) => {
         if (config.get('TAOBAO_API_KEY')) {
           Logger.log('Product source: Onebound Taobao API', 'Catalog');
-          return new OneboundSource(config);
+          return new OneboundSource(config, db);
         }
         Logger.warn('Product source: SAMPLE catalogue (set TAOBAO_API_KEY for live data)', 'Catalog');
         return new SampleSource();

@@ -46,6 +46,23 @@ const MIGRATIONS: { id: number; sql: string }[] = [
       );
     `,
   },
+  {
+    id: 2,
+    sql: `
+      create table if not exists search_cache (
+        k text primary key,
+        data jsonb not null,
+        fetched_at timestamptz not null default now()
+      );
+      create table if not exists api_usage (
+        day date not null,
+        method text not null,
+        calls integer not null default 0,
+        failed integer not null default 0,
+        primary key (day, method)
+      );
+    `,
+  },
 ];
 
 @Injectable()

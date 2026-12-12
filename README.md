@@ -20,6 +20,15 @@ plain HTML/JS storefront, Paystack payments (mobile money and card).
 - **Live**: set `TAOBAO_API_KEY`/`TAOBAO_API_SECRET` (Onebound format). Checkout switches on
   when `PAYSTACK_SECRET_KEY` and `GHS_PER_USD` are also set.
 
+## Onebound (Taobao data) terms, Dec 2026
+
+- Register at console.open.onebound.cn, choose Foreigner Verification; key and secret appear on registration.
+- Trial: 3 days, about 100 calls a day. Paid: CNY 0.022 / 0.023 / 0.05 per call depending on the endpoint, paid by PayPal.
+- Their lang=en is incomplete, so set DEEPL_API_KEY or GOOGLE_TRANSLATE_API_KEY.
+- No order placement: staff buy on Taobao from the admin links.
+- The app caches searches and products, remembers weights, retries uncharged errors (4000-4002) once,
+  and stops at TAOBAO_DAILY_CALL_LIMIT. Usage and estimated cost show at the top of /admin.html.
+
 ## Going live checklist
 
 1. Add the Taobao key, then open `/api/admin/debug/raw-item/<taobao id>` (admin login)

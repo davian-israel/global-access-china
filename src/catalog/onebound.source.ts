@@ -1,10 +1,17 @@
 import { Injectable, Logger } from '@nestjs/common';
+import { ServiceUnavailableException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { DbService } from '../db/db.service';
 import { ProductSource, SourceItem, SourceSearchResult } from './product-source.interface';
 
 /**
  * Onebound-style Taobao data gateway: https://api-gw.onebound.cn/taobao/<api_name>/?key=&secret=
  * Methods used: item_search, item_get, item_list_weight.
+ *
+ * Billing (Onebound, Dec 2026): pay per call, CNY 0.022 / 0.023 / 0.05 depending on the
+ * endpoint; trial is 3 days at about 100 calls a day. Every call is counted in api_usage,
+ * and TAOBAO_DAILY_CALL_LIMIT stops calls before the trial (or your budget) runs out.
+ * Errors 4000/4001/4002 are not charged by Onebound, so they are retried once.
  *
  * Field names follow Onebound's published response examples. When your key
  * arrives, call GET /api/admin/debug/raw-item/:id to see a real response and
@@ -19,17 +26,61 @@ export class OneboundSource implements ProductSource {
   private readonly secret: string;
   private readonly timeoutMs: number;
   private readonly lang: string;
+  private readonly dailyLimit: number;
 
-  constructor(config: ConfigService) {
+  constructor(config: ConfigService, private readonly db: DbService) {
     this.base = config.get('TAOBAO_API_BASE', 'https://api-gw.onebound.cn');
     this.key = config.getOrThrow('TAOBAO_API_KEY');
     this.secret = config.get('TAOBAO_API_SECRET', '');
     this.timeoutMs = Number(config.get('TAOBAO_API_TIMEOUT_MS', 15000));
-    // With DeepL we translate ourselves (and keep the Chinese original); without it, ask the provider for English.
-    this.lang = config.get('TAOBAO_LANG') || (config.get('DEEPL_API_KEY') ? 'cn' : 'en');
+    // Onebound says its lang=en is incomplete and lowers the success rate, so we translate
+    // ourselves when a translation key is set, and only fall back to the provider's English.
+    const ownTranslator = !!(config.get('DEEPL_API_KEY') || config.get('GOOGLE_TRANSLATE_API_KEY'));
+    this.lang = config.get('TAOBAO_LANG') || (ownTranslator ? 'cn' : 'en');
+    this.dailyLimit = Number(config.get('TAOBAO_DAILY_CALL_LIMIT', 0)) || 0;
   }
 
+  /** Calls one Onebound method with the daily limit, usage counting and one retry on uncharged errors. */
   async raw(path: string, params: Record<string, string>) {
+    if (this.dailyLimit > 0) {
+      const row = await this.db.one<{ n: string }>('select coalesce(sum(calls),0) as n from api_usage where day = current_date');
+      if (Number(row?.n ?? 0) >= this.dailyLimit) {
+        throw new ServiceUnavailableException('Product search has reached today\'s limit. Please try again tomorrow.');
+      }
+    }
+    try {
+      const body = await this.once(path, params);
+      await this.count(path, false);
+      return body;
+    } catch (e: any) {
+      if (!e?.retryable) {
+        await this.count(path, true);
+        throw e;
+      }
+      this.log.warn(`${path} retrying after: ${e.message}`);
+      await new Promise((r) => setTimeout(r, 600));
+      try {
+        const body = await this.once(path, params);
+        await this.count(path, false);
+        return body;
+      } catch (e2) {
+        await this.count(path, true);
+        throw e2;
+      }
+    }
+  }
+
+  private async count(method: string, failed: boolean) {
+    await this.db
+      .query(
+        `insert into api_usage(day, method, calls, failed) values (current_date, $1, 1, $2)
+         on conflict (day, method) do update set calls = api_usage.calls + 1, failed = api_usage.failed + excluded.failed`,
+        [method, failed ? 1 : 0],
+      )
+      .catch((e) => this.log.warn(`usage count failed: ${e}`));
+  }
+
+  private async once(path: string, params: Record<string, string>) {
     const qs = new URLSearchParams({ key: this.key, secret: this.secret, lang: this.lang, ...params });
     const ctrl = new AbortController();
     const t = setTimeout(() => ctrl.abort(), this.timeoutMs);
@@ -38,13 +89,17 @@ export class OneboundSource implements ProductSource {
         signal: ctrl.signal,
         headers: { 'Accept-Encoding': 'gzip' },
       });
-      if (!res.ok) throw new Error(`Taobao API ${path}: HTTP ${res.status}`);
+      if (!res.ok) throw Object.assign(new Error(`Taobao API ${path}: HTTP ${res.status}`), { retryable: res.status >= 500 });
       const body = await res.json();
-      const code = body.error_code ?? '0000';
+      const code = String(body.error_code ?? '0000');
       if (code !== '0000' && code !== '2000') {
-        throw new Error(`Taobao API ${path}: ${body.error || body.reason || code}`);
+        // 4000 server error, 4001 network error, 4002 target server error: not charged, worth one retry.
+        throw Object.assign(new Error(`Taobao API ${path}: ${body.reason || body.error || code}`), { retryable: ['4000', '4001', '4002'].includes(code) });
       }
       return body;
+    } catch (e: any) {
+      if (e?.name === 'AbortError') throw Object.assign(new Error(`Taobao API ${path}: timed out`), { retryable: true });
+      throw e;
     } finally {
       clearTimeout(t);
     }
@@ -76,7 +131,18 @@ export class OneboundSource implements ProductSource {
     return item;
   }
 
+  // Weights rarely change; remember them so repeat views and checkouts don't pay for another call.
+  private readonly weights = new Map<string, number | undefined>();
+
   private async weight(sourceId: string): Promise<number | undefined> {
+    if (this.weights.has(sourceId)) return this.weights.get(sourceId);
+    if (this.weights.size > 20000) this.weights.clear();
+    const w = await this.lookupWeight(sourceId);
+    this.weights.set(sourceId, w);
+    return w;
+  }
+
+  private async lookupWeight(sourceId: string): Promise<number | undefined> {
     try {
       const body = await this.raw('item_list_weight', { num_iids: sourceId });
       const row = (body.items?.item ?? body.items ?? [])[0];

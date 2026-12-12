@@ -35,6 +35,7 @@ export class CatalogService {
   private readonly log = new Logger(CatalogService.name);
   private readonly cacheHours: number;
   private readonly defaultKg: number;
+  private readonly searchCacheHours: number;
 
   constructor(
     @Inject(PRODUCT_SOURCE) private readonly source: ProductSource & { isSample?: boolean },
@@ -45,6 +46,7 @@ export class CatalogService {
   ) {
     this.cacheHours = Number(config.get('PRODUCT_CACHE_HOURS', 6));
     this.defaultKg = Number(config.get('DEFAULT_WEIGHT_KG', 0.5));
+    this.searchCacheHours = Number(config.get('SEARCH_CACHE_HOURS', 12));
   }
 
   get isSample() {
@@ -55,6 +57,15 @@ export class CatalogService {
     const q = (queryEn ?? '').slice(0, 120);
     if (!q.trim()) throw new BadRequestException('Type something to search for.');
     const queryZh = this.isSample ? q : await this.tr.toChinese(q);
+    // Live searches are cached: every Taobao call is billed, and popular searches repeat.
+    const cacheKey = `${queryZh.toLowerCase().trim()}|${page}`;
+    if (!this.isSample) {
+      const hit = await this.db.one<{ data: any }>(
+        `select data from search_cache where k = $1 and fetched_at > now() - ($2 || ' hours')::interval`,
+        [cacheKey, String(this.searchCacheHours)],
+      );
+      if (hit) return { ...hit.data, query: q };
+    }
     const res = await this.source.search(queryZh, page);
     const items = [];
     for (const it of res.items) {
@@ -64,7 +75,15 @@ export class CatalogService {
       if (this.blocked(title, it.titleZh)) continue;
       items.push({ id: it.sourceId, title, priceUsd: this.pricing.itemPriceUsd(it.priceCny), image: it.images[0] ?? null });
     }
-    return { query: q, queryZh, page, total: res.total, items, sample: this.isSample };
+    const out = { query: q, queryZh, page, total: res.total, items, sample: this.isSample };
+    if (!this.isSample) {
+      await this.db.query(
+        `insert into search_cache(k, data, fetched_at) values ($1, $2, now())
+         on conflict (k) do update set data = excluded.data, fetched_at = now()`,
+        [cacheKey, JSON.stringify(out)],
+      );
+    }
+    return out;
   }
 
   async featured() {
@@ -94,6 +113,11 @@ export class CatalogService {
       );
       if (hit) return hit.data;
     }
+    return (await this.fetchFresh(id)).view;
+  }
+
+  /** One provider call: fetch, translate, check, cache. Returns the raw item too, for checkout. */
+  private async fetchFresh(id: string): Promise<{ view: ProductView; it: SourceItem }> {
     let it: SourceItem;
     try {
       it = await this.source.getItem(id);
@@ -108,7 +132,7 @@ export class CatalogService {
        on conflict (id) do update set data = excluded.data, fetched_at = now()`,
       [view.id, it.source, JSON.stringify(view)],
     );
-    return view;
+    return { view, it };
   }
 
   async fromLink(link: string) {
@@ -150,8 +174,8 @@ export class CatalogService {
 
   /** CNY price for a product/SKU, read fresh from the source at checkout so customers pay today's price. */
   async checkoutLine(productId: string, skuId: string | null) {
-    const p = await this.getProduct(productId, true);
-    const raw = await this.source.getItem(productId);
+    if (!/^[\w-]{1,40}$/.test(productId)) throw new BadRequestException('Invalid product id.');
+    const { view: p, it: raw } = await this.fetchFresh(productId);
     let priceCny = raw.priceCny;
     let options: Record<string, string> = {};
     if (raw.skus.length) {
