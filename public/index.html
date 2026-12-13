@@ -14,20 +14,12 @@
 <body>
 <div id="site-header"></div>
 <main>
-<section class="block" id="results-section" hidden>
-<div class="wrap stack">
-<h1 id="results-title" style="font-size:30px">Results</h1>
-<div id="results" class="grid" aria-live="polite"></div>
-<div id="results-more"></div>
-</div>
-</section>
-
 <section class="hero" id="hero">
 <div class="wrap">
 <div class="stack" style="flex:1 1 460px;min-width:0">
 <div class="eyebrow">Shop like you're in China</div>
 <h1>Millions of Taobao products, at Chinese prices, delivered to Accra.</h1>
-<p class="lead">Every product is translated into English and priced in US dollars. You see the delivered cost before you pay, and we ship together by sea or air to a pickup point near you.</p>
+<p class="lead">Browse Taobao's departments in English. Every product is translated into English and priced in US dollars. You see the delivered cost before you pay, and we ship together by sea or air to a pickup point near you.</p>
 <div style="display:flex;flex-wrap:wrap;gap:12px"><a class="btn" href="#featured">Start shopping</a><a class="btn ghost" href="#paste">Paste a Taobao link</a></div>
 </div>
 <div class="cards2">
@@ -37,11 +29,15 @@
 </div>
 </section>
 
-<section class="block" id="featured">
+<section class="block" style="padding-bottom:24px">
 <div class="wrap stack">
-<h2 style="font-size:30px">Featured products</h2>
-<div id="featured-grid" class="grid"><p class="muted">Loading products…</p></div>
+<div class="rowhead"><h2 style="font-size:28px">Shop by department</h2><a href="/shop.html">See all departments</a></div>
+<div id="dept-tiles" class="tiles"><p class="muted">Loading departments…</p></div>
 </div>
+</section>
+
+<section class="block" style="padding-top:24px" id="featured">
+<div class="wrap stack" id="home-rows" style="gap:36px"><p class="muted">Loading products…</p></div>
 </section>
 
 <section class="block dark" id="paste">

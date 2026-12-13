@@ -1,0 +1,109 @@
+// Shopper smoke test: can someone find, open and price products?
+// Usage: node scripts/smoke.mjs <base-url> [--light]
+//   --light  production-safe: health, categories, 2 searches, 1 product (few billed Taobao calls)
+// Prints a JSON report and exits 1 if any check fails.
+const base = (process.argv[2] || 'http://localhost:3000').replace(/\/$/, '');
+const light = process.argv.includes('--light');
+const results = [];
+let failed = 0;
+
+async function check(name, fn) {
+  const t = Date.now();
+  try {
+    const detail = await fn();
+    results.push({ name, ok: true, ms: Date.now() - t, detail });
+  } catch (e) {
+    failed += 1;
+    results.push({ name, ok: false, ms: Date.now() - t, error: String(e.message || e) });
+  }
+}
+
+async function get(path, opts = {}) {
+  const res = await fetch(base + path, opts);
+  const text = await res.text();
+  if (!res.ok) throw new Error(`${path} -> HTTP ${res.status}: ${text.slice(0, 200)}`);
+  try { return JSON.parse(text); } catch { return text; }
+}
+
+function assert(cond, msg) { if (!cond) throw new Error(msg); }
+
+const cfg = await get('/api/config').catch(() => ({}));
+const live = cfg.dataSource === 'taobao';
+
+await check('health', async () => { const r = await get('/api/health'); assert(r.ok, 'health not ok'); return 'ok'; });
+
+let deps = [];
+await check('categories', async () => {
+  const r = await get('/api/catalog/categories');
+  deps = r.departments;
+  assert(deps.length >= 15, `only ${deps.length} departments`);
+  const thin = deps.filter((d) => d.children.length < 4).map((d) => d.id);
+  assert(!thin.length, `departments with <4 subcategories: ${thin}`);
+  return `${deps.length} departments, ${deps.reduce((s, d) => s + d.children.length, 0)} subcategories`;
+});
+
+const terms = live ? ['wireless earbuds', 'human hair wig', 'dress', 'air fryer', 'trainers', 'phone case'] : ['earbuds', 'wig', 'dress', 'blender', 'phone case', 'backpack'];
+let firstId = null;
+for (const term of light ? terms.slice(0, 2) : terms) {
+  await check(`search "${term}"`, async () => {
+    const r = await get('/api/catalog/search?q=' + encodeURIComponent(term));
+    assert(r.items.length > 0, 'no results');
+    const bad = r.items.filter((i) => !i.title || !(i.priceUsd > 0));
+    assert(!bad.length, `${bad.length} results missing title or price`);
+    firstId = firstId || r.items[0].id;
+    if (live) {
+      const noImg = r.items.filter((i) => !i.image).length;
+      assert(noImg <= r.items.length / 2, `${noImg}/${r.items.length} results without images`);
+      const chinese = r.items.filter((i) => /[㐀-鿿]/.test(i.title)).length;
+      assert(chinese <= r.items.length / 2, `${chinese}/${r.items.length} titles still in Chinese (translation key missing?)`);
+    }
+    firstId = firstId || r.items[0].id;
+    return `${r.items.length} results`;
+  });
+}
+
+if (!light) {
+  for (const d of deps) {
+    await check(`browse ${d.id}`, async () => {
+      const r = await get('/api/catalog/browse/' + d.id);
+      if (live) assert(r.items.length > 0, 'empty department');
+      return `${r.items.length} items`;
+    });
+  }
+  await check('sorted and filtered search', async () => {
+    const r = await get('/api/catalog/search?q=' + encodeURIComponent(terms[0]) + '&sort=price_asc&min=1&max=500');
+    const prices = r.items.map((i) => i.priceUsd);
+    if (!live) assert([...prices].sort((a, b) => a - b).join() === prices.join(), 'price sort not ascending');
+    return `${r.items.length} items`;
+  });
+  await check('home rows', async () => {
+    const rows = await get('/api/catalog/home');
+    assert(rows.length > 0, 'no home rows');
+    return `${rows.length} rows`;
+  });
+}
+
+await check('product page data', async () => {
+  assert(firstId, 'no product to open');
+  const p = await get('/api/catalog/products/' + encodeURIComponent(firstId));
+  assert(p.title && p.priceUsd > 0, 'missing title or price');
+  assert(p.weightKg > 0, 'missing weight');
+  return `${p.title.slice(0, 40)} · $${p.priceUsd}`;
+});
+
+await check('cart quote', async () => {
+  const q = await get('/api/catalog/quote', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ method: 'sea', items: [{ productId: firstId, qty: 1 }] }) });
+  assert(q.total > 0, 'no total');
+  return `$${q.total}`;
+});
+
+for (const page of ['/', '/shop.html', '/shop.html?q=dress', '/shop.html?c=beauty', '/product.html?id=x', '/cart.html', '/order.html', '/assets/app.js', '/assets/shop.js', '/assets/app.css']) {
+  await check(`page ${page}`, async () => {
+    const res = await fetch(base + page);
+    assert(res.ok, `HTTP ${res.status}`);
+    return 'ok';
+  });
+}
+
+console.log(JSON.stringify({ base, mode: live ? 'live' : 'sample', light, passed: results.length - failed, failed, results }, null, 2));
+process.exit(failed ? 1 : 0);

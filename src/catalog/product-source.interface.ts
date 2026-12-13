@@ -26,15 +26,26 @@ export interface SourceItem {
   url: string;
 }
 
+export type SearchSort = 'relevance' | 'best' | 'price_asc' | 'price_desc';
+
+export interface SearchOptions {
+  sort?: SearchSort;
+  minCny?: number;
+  maxCny?: number;
+  /** Category ontology id (taxonomy.ts). Sample source filters by it; live sources search its query. */
+  categoryId?: string;
+}
+
 export interface SourceSearchResult {
-  items: Pick<SourceItem, 'sourceId' | 'titleZh' | 'priceCny' | 'images' | 'url'>[];
+  items: (Pick<SourceItem, 'sourceId' | 'titleZh' | 'priceCny' | 'images' | 'url'> & { sales?: number })[];
   page: number;
   total?: number;
+  hasMore?: boolean;
 }
 
 export interface ProductSource {
   readonly isSample?: boolean;
-  search(queryZh: string, page?: number): Promise<SourceSearchResult>;
+  search(queryZh: string, page?: number, opts?: SearchOptions): Promise<SourceSearchResult>;
   getItem(sourceId: string): Promise<SourceItem>;
 }
 

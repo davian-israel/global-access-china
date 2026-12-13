@@ -1,14 +1,36 @@
 import { BadRequestException, Body, Controller, Get, Param, Post, Query } from '@nestjs/common';
 import { CatalogService } from './catalog.service';
 import { PricingService, ShipMethod } from './pricing.service';
+import { tree, EXCLUDED } from './taxonomy';
+
+function filters(sort?: string, min?: string, max?: string) {
+  const n = (v?: string) => (v && Number(v) > 0 ? Math.min(Number(v), 100000) : undefined);
+  return { sort, minUsd: n(min), maxUsd: n(max) };
+}
+const pageNo = (p?: string) => Math.max(1, Math.min(50, Number(p) || 1));
 
 @Controller('catalog')
 export class CatalogController {
   constructor(private readonly catalog: CatalogService, private readonly pricing: PricingService) {}
 
   @Get('search')
-  search(@Query('q') q: string, @Query('page') page = '1') {
-    return this.catalog.search(q, Math.max(1, Math.min(50, Number(page) || 1)));
+  search(@Query('q') q: string, @Query('page') page?: string, @Query('sort') sort?: string, @Query('min') min?: string, @Query('max') max?: string) {
+    return this.catalog.search(q, pageNo(page), filters(sort, min, max));
+  }
+
+  @Get('categories')
+  categories() {
+    return { departments: tree(), excluded: EXCLUDED };
+  }
+
+  @Get('browse/:id')
+  browse(@Param('id') id: string, @Query('page') page?: string, @Query('sort') sort?: string, @Query('min') min?: string, @Query('max') max?: string) {
+    return this.catalog.browse(id, pageNo(page), filters(sort, min, max));
+  }
+
+  @Get('home')
+  home() {
+    return this.catalog.home();
   }
 
   @Get('featured')

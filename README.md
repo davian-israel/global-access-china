@@ -40,6 +40,23 @@ plain HTML/JS storefront, Paystack payments (mobile money and card).
 4. Set `PICKUP_ADDRESS`, `SUPPORT_WHATSAPP`, and a custom domain.
 5. Confirm with your forwarder whether rates include Ghana duty; adjust the pricing variables.
 
+## Categories
+
+`src/catalog/taxonomy.ts` is the category ontology: 18 Taobao departments and their subcategories,
+each with English and Chinese labels and the Chinese search phrase sent to Taobao. Departments we
+can't ship (fresh food, plants, medicines, vouchers, vehicles, virtual goods) are listed in `EXCLUDED`.
+Pages: `/shop.html?c=<id>` (browse), `/shop.html?q=<words>` (search), with sort, price filter and paging.
+
+## Testing like a shopper
+
+```
+npm run mock:onebound &                      # fake Taobao API + translator on :3399
+TAOBAO_API_KEY=k TAOBAO_API_BASE=http://localhost:3399 DEEPL_API_KEY=x \
+  DEEPL_API_URL=http://localhost:3399/v2/translate DATABASE_URL=... npm start
+npm run smoke -- http://localhost:3000       # full test (search, every department, product, quote, pages)
+npm run smoke -- https://<live-site> --light # production-safe: few billed Taobao calls
+```
+
 ## Run locally
 
 ```

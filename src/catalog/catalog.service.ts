@@ -1,7 +1,14 @@
 import { BadRequestException, Inject, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { DbService } from '../db/db.service';
-import { PRODUCT_SOURCE, ProductSource, SourceItem } from './product-source.interface';
+import { PRODUCT_SOURCE, ProductSource, SearchSort, SourceItem } from './product-source.interface';
+import { category, narrower, HOME_ROWS } from './taxonomy';
+
+export interface ListFilters {
+  sort?: string;
+  minUsd?: number;
+  maxUsd?: number;
+}
 import { TranslationService } from './translation.service';
 import { PricingService } from './pricing.service';
 import { SampleSource } from './sample.source';
@@ -53,29 +60,70 @@ export class CatalogService {
     return !!this.source.isSample;
   }
 
-  async search(queryEn: string, page = 1) {
+  /** USD price filter -> the CNY Taobao price before our markup. */
+  private toCny(usd?: number) {
+    return usd && usd > 0 ? (usd * this.pricing.cnyPerUsd) / this.pricing.markup : undefined;
+  }
+
+  async search(queryEn: string, page = 1, f: ListFilters = {}) {
     const q = (queryEn ?? '').slice(0, 120);
     if (!q.trim()) throw new BadRequestException('Type something to search for.');
     const queryZh = this.isSample ? q : await this.tr.toChinese(q);
+    const res = await this.list(queryZh, page, f, {});
+    return { ...res, query: q, queryZh };
+  }
+
+  /** Browse a category from the ontology: its Chinese query goes straight to Taobao, no translation needed. */
+  async browse(categoryId: string, page = 1, f: ListFilters = {}) {
+    const c = category(categoryId);
+    if (!c) throw new NotFoundException('Category not found.');
+    const res = await this.list(c.query, page, { sort: 'best', ...f }, { categoryId: c.id });
+    const parent = c.broader ? category(c.broader) : null;
+    return {
+      ...res,
+      category: { id: c.id, en: c.en, zh: c.zh, parent: parent ? { id: parent.id, en: parent.en } : null },
+      subcategories: narrower(c.broader ?? c.id).map((x) => ({ id: x.id, en: x.en })),
+    };
+  }
+
+  /** Home page rows: a few products from each featured category (cached like any search). */
+  async home() {
+    const rows = [];
+    for (const id of HOME_ROWS) {
+      const c = category(id);
+      if (!c) continue;
+      try {
+        const r = await this.browse(id, 1, {});
+        if (r.items.length) rows.push({ category: { id: c.id, en: c.en }, items: r.items.slice(0, 10) });
+      } catch (e) {
+        this.log.warn(`home row ${id} failed: ${e}`);
+      }
+    }
+    return rows;
+  }
+
+  private async list(queryZh: string, page: number, f: ListFilters, extra: { categoryId?: string }) {
+    const sort: SearchSort = (['relevance', 'best', 'price_asc', 'price_desc'] as const).includes(f.sort as any) ? (f.sort as SearchSort) : 'relevance';
+    const opts = { sort, minCny: this.toCny(f.minUsd), maxCny: this.toCny(f.maxUsd), categoryId: extra.categoryId };
     // Live searches are cached: every Taobao call is billed, and popular searches repeat.
-    const cacheKey = `${queryZh.toLowerCase().trim()}|${page}`;
+    const cacheKey = [queryZh.toLowerCase().trim(), page, sort, Math.round(opts.minCny ?? 0), Math.round(opts.maxCny ?? 0)].join('|');
     if (!this.isSample) {
       const hit = await this.db.one<{ data: any }>(
         `select data from search_cache where k = $1 and fetched_at > now() - ($2 || ' hours')::interval`,
         [cacheKey, String(this.searchCacheHours)],
       );
-      if (hit) return { ...hit.data, query: q };
+      if (hit) return hit.data;
     }
-    const res = await this.source.search(queryZh, page);
+    const res = await this.source.search(queryZh, page, opts);
     const items = [];
     for (const it of res.items) {
       const title = this.isSample
         ? (this.source as unknown as SampleSource).english(it.sourceId)?.title ?? it.titleZh
         : await this.tr.toEnglish(it.titleZh);
       if (this.blocked(title, it.titleZh)) continue;
-      items.push({ id: it.sourceId, title, priceUsd: this.pricing.itemPriceUsd(it.priceCny), image: it.images[0] ?? null });
+      items.push({ id: it.sourceId, title, priceUsd: this.pricing.itemPriceUsd(it.priceCny), image: it.images[0] ?? null, sales: it.sales ?? null });
     }
-    const out = { query: q, queryZh, page, total: res.total, items, sample: this.isSample };
+    const out = { page, total: res.total ?? items.length, hasMore: !!res.hasMore, sort, items, sample: this.isSample };
     if (!this.isSample) {
       await this.db.query(
         `insert into search_cache(k, data, fetched_at) values ($1, $2, now())
@@ -159,7 +207,7 @@ export class CatalogService {
       title,
       titleZh: it.titleZh,
       description: it.descriptionZh ? await this.tr.toEnglish(it.descriptionZh) : null,
-      category: sample?.category ?? null,
+      category: this.isSample ? (this.source as unknown as SampleSource).categoryOf(it.sourceId) : null,
       priceUsd: this.pricing.itemPriceUsd(it.priceCny),
       images: it.images,
       skus,

@@ -15,6 +15,19 @@
     document.title = p.title + ' · Global-AccessChina';
     var state = { sku: p.skus.length ? (p.skus.find(function (s) { return s.inStock; }) || p.skus[0]).skuId : null, qty: 1, method: 'sea', img: 0 };
     mount.textContent = '';
+    var crumbs = h('nav', { class: 'crumbs', 'aria-label': 'Breadcrumb', style: 'margin-bottom:16px' }, h('a', { href: '/', text: 'Home' }));
+    mount.appendChild(crumbs);
+    if (p.category) {
+      G.categories().then(function (deps) {
+        deps.forEach(function (d) {
+          var sub = d.id === p.category ? null : d.children.find(function (c) { return c.id === p.category; });
+          if (d.id !== p.category && !sub) return;
+          crumbs.appendChild(h('span', { 'aria-hidden': 'true', text: '/' }));
+          crumbs.appendChild(h('a', { href: G.categoryUrl(d.id), text: d.en }));
+          if (sub) { crumbs.appendChild(h('span', { 'aria-hidden': 'true', text: '/' })); crumbs.appendChild(h('a', { href: G.categoryUrl(sub.id), text: sub.en })); }
+        });
+      });
+    }
 
     // Gallery
     var mainImg = h('div', { class: 'mainimg' });
@@ -26,7 +39,7 @@
       thumbs.textContent = '';
       p.images.slice(0, 10).forEach(function (src, i) {
         thumbs.appendChild(h('button', { type: 'button', 'aria-label': 'Photo ' + (i + 1), 'aria-pressed': String(i === state.img), onclick: function () { state.img = i; drawGallery(); } },
-          h('img', { src: src, alt: '', loading: 'lazy', referrerpolicy: 'no-referrer' })));
+          h('img', { src: G.thumb(src, 120), alt: '', loading: 'lazy', referrerpolicy: 'no-referrer' })));
       });
     }
     drawGallery();

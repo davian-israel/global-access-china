@@ -82,12 +82,45 @@
     var input = h('input', { id: 'q', type: 'search', name: 'q', value: q, placeholder: 'Search in English, e.g. wireless earbuds', autocomplete: 'off' });
     mount.appendChild(h('header', { class: 'site' }, h('div', { class: 'wrap row' },
       h('a', { class: 'brand', href: '/' }, h('span', { class: 'mark' }, globeSvg()), h('span', null, 'Global-Access', h('span', { class: 'c', text: 'China' }))),
-      h('form', { class: 'search', action: '/', method: 'get', role: 'search' }, h('label', { class: 'sr', for: 'q', text: 'Search products' }), input, h('button', { type: 'submit', text: 'Search' })),
+      h('form', { class: 'search', action: '/shop.html', method: 'get', role: 'search' }, h('label', { class: 'sr', for: 'q', text: 'Search products' }), input, h('button', { type: 'submit', text: 'Search' })),
       h('a', { class: 'btn ghost', href: '/order.html', style: 'min-height:44px;padding:0 14px;font-size:14px' }, 'Track order'),
       h('a', { class: 'cartlink', href: '/cart.html' }, 'Cart (', h('span', { id: 'cart-count', text: '0' }), ')')
     )));
+    mount.appendChild(categoryBar());
     updateCartCount();
     config().then(function (c) { if (c.dataSource === 'sample') preview.hidden = false; });
+  }
+
+  var categoriesPromise = null;
+  function categories() {
+    if (!categoriesPromise) categoriesPromise = api('/catalog/categories').then(function (r) { return r.departments; }).catch(function () { return []; });
+    return categoriesPromise;
+  }
+
+  function categoryUrl(id) { return '/shop.html?c=' + encodeURIComponent(id); }
+
+  /** "All categories" menu plus a scrollable strip of departments, like AliExpress and Amazon. */
+  function categoryBar() {
+    var panel = h('div', { class: 'megamenu', id: 'megamenu', hidden: true, role: 'region', 'aria-label': 'All categories' });
+    var btn = h('button', { type: 'button', class: 'allcats', 'aria-expanded': 'false', 'aria-controls': 'megamenu' }, '\u2630  All categories');
+    var strip = h('nav', { class: 'catstrip', 'aria-label': 'Departments' });
+    function close() { panel.hidden = true; btn.setAttribute('aria-expanded', 'false'); }
+    btn.addEventListener('click', function () {
+      var open = panel.hidden;
+      panel.hidden = !open;
+      btn.setAttribute('aria-expanded', String(open));
+    });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
+    document.addEventListener('click', function (e) { if (!panel.hidden && !panel.contains(e.target) && e.target !== btn) close(); });
+    categories().then(function (deps) {
+      deps.forEach(function (d) {
+        strip.appendChild(h('a', { href: categoryUrl(d.id), text: d.en }));
+        panel.appendChild(h('div', { class: 'megacol' },
+          h('a', { class: 'megahead', href: categoryUrl(d.id), text: d.en }),
+          h('ul', null, d.children.map(function (c) { return h('li', null, h('a', { href: categoryUrl(c.id), text: c.en })); }))));
+      });
+    });
+    return h('div', { class: 'catbar' }, h('div', { class: 'wrap catbar-row' }, btn, strip), h('div', { class: 'wrap', style: 'position:relative' }, panel));
   }
 
   function footer() {
@@ -104,12 +137,27 @@
     });
   }
 
+  /** Taobao image CDN serves resized copies when "_WxH.jpg" is appended; use small ones in grids. */
+  function thumb(url, size) {
+    if (!url) return url;
+    if (/alicdn\.com|tbcdn\.cn/.test(url) && /\.(jpe?g|png|webp)$/i.test(url)) return url + '_' + size + 'x' + size + '.jpg';
+    return url;
+  }
+
+  function soldText(n) {
+    if (n === null || n === undefined || !(n > 0)) return null;
+    return (n >= 10000 ? (n / 1000).toFixed(0) + 'k' : n >= 1000 ? (n / 1000).toFixed(1) + 'k' : String(n)) + ' sold';
+  }
+
   function productCard(p) {
     var img = p.image || (p.images && p.images[0]);
     var hint = p.airHintUsd !== undefined ? 'Air shipping about ' + money(p.airHintUsd) : null;
+    var sold = soldText(p.sales);
     return h('a', { class: 'card', href: '/product.html?id=' + encodeURIComponent(p.id) },
-      h('div', { class: 'img' }, img ? h('img', { src: img, alt: '', loading: 'lazy', referrerpolicy: 'no-referrer' }) : 'Photo coming soon'),
-      h('div', { class: 'body' }, h('div', { class: 't', text: p.title }), h('div', { class: 'price', text: money(p.priceUsd) }), hint ? h('div', { class: 'chip', text: hint }) : null));
+      h('div', { class: 'img' }, img ? h('img', { src: thumb(img, 400), alt: p.title, loading: 'lazy', referrerpolicy: 'no-referrer' }) : 'Photo coming soon'),
+      h('div', { class: 'body' }, h('div', { class: 't', text: p.title }),
+        h('div', { class: 'pricerow' }, h('span', { class: 'price', text: money(p.priceUsd) }), sold ? h('span', { class: 'small muted', text: sold }) : null),
+        hint ? h('div', { class: 'chip', text: hint }) : null));
   }
 
   function showError(mount, err) {
@@ -117,6 +165,6 @@
     mount.appendChild(h('div', { class: 'err', role: 'alert', text: (err && err.message) || 'Something went wrong. Please try again.' }));
   }
 
-  window.GAC = { h: h, api: api, money: money, qs: qs, cart: cart, config: config, productCard: productCard, showError: showError };
+  window.GAC = { h: h, api: api, money: money, qs: qs, cart: cart, config: config, productCard: productCard, showError: showError, categories: categories, categoryUrl: categoryUrl, thumb: thumb };
   document.addEventListener('DOMContentLoaded', function () { header(); footer(); });
 })();

@@ -2,7 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { ServiceUnavailableException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { DbService } from '../db/db.service';
-import { ProductSource, SourceItem, SourceSearchResult } from './product-source.interface';
+import { ProductSource, SearchOptions, SourceItem, SourceSearchResult } from './product-source.interface';
 
 /**
  * Onebound-style Taobao data gateway: https://api-gw.onebound.cn/taobao/<api_name>/?key=&secret=
@@ -105,12 +105,20 @@ export class OneboundSource implements ProductSource {
     }
   }
 
-  async search(queryZh: string, page = 1): Promise<SourceSearchResult> {
-    const body = await this.raw('item_search', { q: queryZh, page: String(page) });
+  async search(queryZh: string, page = 1, opts: SearchOptions = {}): Promise<SourceSearchResult> {
+    // Only documented item_search parameters are sent: Onebound charges for calls with bad parameters.
+    const params: Record<string, string> = { q: queryZh, page: String(page) };
+    const sort = { best: '_sale', price_asc: 'bid2', price_desc: '_bid2' }[opts.sort ?? ''];
+    if (sort) params.sort = sort;
+    if (opts.minCny && opts.minCny > 0) params.start_price = String(Math.floor(opts.minCny));
+    if (opts.maxCny && opts.maxCny > 0) params.end_price = String(Math.ceil(opts.maxCny));
+    const body = await this.raw('item_search', params);
     const list: any[] = body.items?.item ?? [];
+    const total = Number(body.items?.real_total_results ?? body.items?.total_results ?? list.length);
     return {
       page,
-      total: Number(body.items?.real_total_results ?? list.length),
+      total,
+      hasMore: body.items?.has_more !== undefined ? String(body.items.has_more) === 'true' : list.length > 0,
       items: list
         .filter((it) => it && it.num_iid)
         .map((it) => ({
@@ -119,6 +127,7 @@ export class OneboundSource implements ProductSource {
           priceCny: Number(it.promotion_price || it.price),
           images: [this.fixUrl(it.pic_url)].filter(Boolean),
           url: it.detail_url ?? `https://item.taobao.com/item.htm?id=${it.num_iid}`,
+          sales: it.sales !== undefined && it.sales !== null && it.sales !== '' ? Number(String(it.sales).replace(/[^0-9.]/g, '')) || 0 : undefined,
         })),
     };
   }

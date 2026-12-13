@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shop · Global-AccessChina</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/app.css">
+<script src="/assets/app.js" defer></script>
+<script src="/assets/shop.js" defer></script>
+</head>
+<body>
+<div id="site-header"></div>
+<main class="wrap" style="padding-top:20px;padding-bottom:56px">
+<div class="listing">
+<aside class="filters" aria-label="Filters">
+<section class="stack" style="gap:8px" id="cat-section">
+<h2 id="cat-title">Departments</h2>
+<ul id="cat-list"><li class="muted small">Loading…</li></ul>
+</section>
+<form id="price-form" class="stack" style="gap:8px">
+<h2>Price (US$)</h2>
+<div style="display:flex;gap:8px;align-items:center">
+<label class="sr" for="min">Minimum price</label><input class="f" id="min" type="number" min="0" step="1" placeholder="Min" style="min-height:40px">
+<span aria-hidden="true">–</span>
+<label class="sr" for="max">Maximum price</label><input class="f" id="max" type="number" min="0" step="1" placeholder="Max" style="min-height:40px">
+</div>
+<button class="btn ghost" type="submit" style="min-height:40px">Apply</button>
+</form>
+</aside>
+<section class="results" aria-labelledby="results-title">
+<nav class="crumbs" id="crumbs" aria-label="Breadcrumb"></nav>
+<div class="toolbar">
+<div><h1 id="results-title" style="font-size:26px">Shop</h1><div id="results-count" class="small muted"></div></div>
+<div style="display:flex;gap:8px;align-items:center"><label for="sort" class="small muted">Sort by</label>
+<select id="sort" class="f" style="min-height:40px;width:auto">
+<option value="relevance">Best match</option>
+<option value="best">Best sellers</option>
+<option value="price_asc">Price: low to high</option>
+<option value="price_desc">Price: high to low</option>
+</select></div>
+</div>
+<div id="results" class="grid" aria-live="polite"></div>
+<div id="pager" class="pager"></div>
+</section>
+</div>
+</main>
+<div id="site-footer"></div>
+</body>
+</html>

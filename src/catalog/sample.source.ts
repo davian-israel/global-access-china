@@ -1,5 +1,19 @@
 import { Injectable } from '@nestjs/common';
-import { ProductSource, SourceItem, SourceSearchResult } from './product-source.interface';
+import { ProductSource, SearchOptions, SourceItem, SourceSearchResult } from './product-source.interface';
+import { category } from './taxonomy';
+
+/** Sample product -> category ontology id. */
+const SAMPLE_CATEGORY: Record<string, string> = {
+  'sample-1001': 'phones-earbuds', 'sample-1002': 'beauty-hair-bundles', 'sample-1003': 'women-dresses', 'sample-1004': 'home-storage',
+  'sample-1005': 'phones-cases', 'sample-1006': 'baby-school', 'sample-1007': 'home-lighting', 'sample-1008': 'app-blenders',
+  'sample-1009': 'men-shirts', 'sample-1010': 'tools-solar', 'sample-1011': 'beauty-tools', 'sample-1012': 'baby-clothes',
+  'sample-1013': 'phones-smartwatches', 'sample-1014': 'comp-projectors', 'sample-1015': 'beauty-wigs-lace', 'sample-1016': 'beauty-wigs-synthetic',
+};
+
+function inCategory(sourceId: string, catId: string) {
+  const c = SAMPLE_CATEGORY[sourceId];
+  return !!c && (c === catId || category(c)?.broader === catId);
+}
 
 /**
  * Sample catalogue used until a Taobao data key is configured (TAOBAO_API_KEY unset).
@@ -87,18 +101,30 @@ export const SAMPLES: Sample[] = [
 export class SampleSource implements ProductSource {
   readonly isSample = true;
 
-  async search(query: string, page = 1): Promise<SourceSearchResult> {
+  async search(query: string, page = 1, opts: SearchOptions = {}): Promise<SourceSearchResult> {
     const q = (query || '').toLowerCase().trim();
     const words = q.split(/\s+/).filter(Boolean);
-    const hits = SAMPLES.filter((s) => {
-      const hay = `${s.titleEn} ${s.titleZh} ${s.category}`.toLowerCase();
+    let hits = SAMPLES.filter((s) => {
+      if (opts.categoryId) return inCategory(s.sourceId, opts.categoryId);
+      const hay = `${s.titleEn} ${s.titleZh} ${s.category} ${category(SAMPLE_CATEGORY[s.sourceId] ?? '')?.en ?? ''}`.toLowerCase();
       return !words.length || words.some((w) => hay.includes(w));
     });
+    if (opts.minCny) hits = hits.filter((s) => s.priceCny >= opts.minCny!);
+    if (opts.maxCny) hits = hits.filter((s) => s.priceCny <= opts.maxCny!);
+    if (opts.sort === 'price_asc') hits = [...hits].sort((a, b) => a.priceCny - b.priceCny);
+    if (opts.sort === 'price_desc') hits = [...hits].sort((a, b) => b.priceCny - a.priceCny);
+    const pageSize = 20;
+    const slice = hits.slice((page - 1) * pageSize, page * pageSize);
     return {
       page,
       total: hits.length,
-      items: hits.map((s) => ({ sourceId: s.sourceId, titleZh: s.titleZh, priceCny: s.priceCny, images: s.images, url: s.url })),
+      hasMore: page * pageSize < hits.length,
+      items: slice.map((s) => ({ sourceId: s.sourceId, titleZh: s.titleZh, priceCny: s.priceCny, images: s.images, url: s.url })),
     };
+  }
+
+  categoryOf(sourceId: string) {
+    return SAMPLE_CATEGORY[sourceId] ?? null;
   }
 
   async getItem(sourceId: string): Promise<SourceItem> {
