@@ -1,0 +1,41 @@
+# Improvement backlog
+
+Goal: shopping on Global-AccessChina feels as easy as Amazon or AliExpress, from search to paid order.
+The daily improvement agent takes the top unticked item that is safe to do, ships it, ticks it here
+with the date, and adds new items it finds. Davian can reorder or add items at any time.
+
+Rules for every item: no extra Taobao API calls on page load unless cached (every call is billed);
+works on a phone first; accessible (labels, keyboard, contrast); no fake reviews, ratings or stock counts.
+
+## Find
+- [ ] Search suggestions as you type, from the category ontology and recent searches (no API calls)
+- [ ] "Did you mean" and zero-result help: suggest the closest department and popular searches
+- [ ] Filter chips above results showing active filters, each removable in one tap
+- [ ] Remember the last sort and price filter during the visit
+- [ ] Department icons on tiles and in the menu (simple inline SVG, no copyrighted icons)
+- [ ] Search inside a department (keep `c` when searching from a category page)
+- [ ] Recently viewed products row on home and product pages (stored in the browser)
+
+## Decide
+- [ ] Product image zoom and swipeable gallery on phones
+- [ ] Sticky "Add to cart" bar on phones on the product page
+- [ ] Show delivered price for the chosen option and quantity right under the price
+- [ ] Price shown in Ghana cedis next to US dollars when GHS_PER_USD is set
+- [ ] "More from this department" row on the product page (uses the cached department list)
+- [ ] Clear option pickers: show sold-out options greyed and explain why
+
+## Buy
+- [ ] Cart badge updates instantly and shows a short "Added" toast
+- [ ] Save cart items for later
+- [ ] Order tracking link in the footer and after checkout, with a copyable order reference
+
+## Trust and speed
+- [ ] Loading skeletons instead of "Loading…" text
+- [ ] Cache headers for static assets; small product thumbnails everywhere
+- [ ] Friendly 404 page and error page with search box
+- [ ] Page titles, meta descriptions and Open Graph tags per page; sitemap.xml of departments
+- [ ] FAQ page: shipping times, duties, returns, how buying from Taobao works
+
+## Done
+- [x] 2026-12-13 Taobao department catalogue (18 departments, 125 subcategories), browse and search pages with sort, price filter and paging, home rows, shopper smoke test
+- [x] 2026-12-13 Compact home hero so products appear sooner
