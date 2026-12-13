@@ -37,5 +37,6 @@ works on a phone first; accessible (labels, keyboard, contrast); no fake reviews
 - [ ] FAQ page: shipping times, duties, returns, how buying from Taobao works
 
 ## Done
+- [x] 2026-12-13 New departments: Solar and power (10), Agricultural supplies (10), Farm machinery (11); seeds, pesticides, fertiliser and feed listed as excluded
 - [x] 2026-12-13 Taobao department catalogue (18 departments, 125 subcategories), browse and search pages with sort, price filter and paging, home rows, shopper smoke test
 - [x] 2026-12-13 Compact home hero so products appear sooner

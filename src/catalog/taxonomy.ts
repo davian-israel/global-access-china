@@ -88,7 +88,25 @@ const DEPARTMENTS: Dept[] = [
   ] },
   { id: 'tools', en: 'Tools, DIY and solar', zh: '五金工具', hint: 'Power tools, solar lights', subs: [
     ['tools-power', 'Power tools', '电动工具'], ['tools-hand', 'Hand tools', '手动工具'], ['tools-electrical', 'Electrical', '电工电料'],
-    ['tools-solar', 'Solar lights and panels', '太阳能灯'], ['tools-plumbing', 'Bathroom and plumbing fittings', '卫浴五金'], ['tools-security', 'Security cameras', '监控摄像头'],
+    ['tools-plumbing', 'Bathroom and plumbing fittings', '卫浴五金'], ['tools-security', 'Security cameras', '监控摄像头'],
+  ] },
+  { id: 'solar', en: 'Solar and power', zh: '太阳能光伏', hint: 'Panels, inverters, batteries, solar lights', subs: [
+    ['solar-panels', 'Solar panels', '太阳能板 光伏板'], ['solar-inverters', 'Inverters', '逆变器 光伏逆变器'], ['solar-batteries', 'Lithium batteries', '锂电池 储能电池'],
+    ['solar-kits', 'Complete home solar kits', '太阳能发电系统 家用'], ['solar-power-stations', 'Portable power stations', '户外移动电源 储能电源'], ['solar-controllers', 'Charge controllers', '太阳能控制器 MPPT'],
+    ['solar-lights', 'Solar lights', '太阳能灯 路灯'], ['solar-pumps', 'Solar water pumps', '太阳能水泵'], ['solar-fans', 'Solar fans and fridges', '太阳能风扇 太阳能冰箱'],
+    ['solar-cables', 'Cables, MC4 and mounting', '光伏线 MC4 支架'],
+  ] },
+  { id: 'agri', en: 'Agricultural supplies', zh: '农资园艺', hint: 'Irrigation, poultry, greenhouse, aquaculture', subs: [
+    ['agri-irrigation', 'Irrigation and drip systems', '滴灌 灌溉设备'], ['agri-sprayers', 'Knapsack sprayers', '喷雾器 背负式'], ['agri-greenhouse', 'Greenhouse film and shade nets', '大棚膜 遮阳网'],
+    ['agri-poultry', 'Poultry equipment', '养鸡设备 饮水器 料槽'], ['agri-incubators', 'Egg incubators', '孵化器 孵蛋器'], ['agri-aquaculture', 'Fish farming and aerators', '增氧机 鱼塘设备'],
+    ['agri-livestock', 'Livestock equipment', '养殖设备 畜牧'], ['agri-beekeeping', 'Beekeeping', '养蜂工具'], ['agri-garden-tools', 'Farm and garden hand tools', '农具 园艺工具'],
+    ['agri-fencing', 'Fencing and netting', '围栏网 防鸟网'],
+  ] },
+  { id: 'farm-machinery', en: 'Farm machinery', zh: '农业机械', hint: 'Tillers, pumps, mills, threshers', subs: [
+    ['mach-tillers', 'Tillers and cultivators', '微耕机'], ['mach-water-pumps', 'Water pumps', '抽水泵 农用水泵'], ['mach-brush-cutters', 'Brush cutters and mowers', '割草机 打草机'],
+    ['mach-threshers', 'Maize shellers and threshers', '玉米脱粒机 脱粒机'], ['mach-mills', 'Grain and feed mills', '粉碎机 饲料粉碎机'], ['mach-rice', 'Rice mills and hullers', '碾米机'],
+    ['mach-oil-press', 'Oil presses', '榨油机'], ['mach-cassava', 'Cassava and food processing', '木薯加工机 切片机'], ['mach-power-sprayers', 'Motorised sprayers', '打药机 动力喷雾机'],
+    ['mach-tractor-parts', 'Small tractors and parts', '小型拖拉机 配件'], ['mach-generators', 'Generators and engines', '发电机 柴油机'],
   ] },
   { id: 'pets', en: 'Pet supplies', zh: '宠物用品', hint: 'Dog and cat supplies', subs: [
     ['pets-dog', 'Dog supplies', '狗用品'], ['pets-cat', 'Cat supplies', '猫用品'], ['pets-beds', 'Pet beds', '宠物窝'], ['pets-aquarium', 'Aquarium', '水族用品'],
@@ -103,6 +121,8 @@ const DEPARTMENTS: Dept[] = [
 export const EXCLUDED = [
   { zh: '生鲜 / 食品', en: 'Fresh food and groceries', reason: 'perishable and restricted by customs' },
   { zh: '鲜花 / 绿植', en: 'Flowers and live plants', reason: 'plant health rules' },
+  { zh: '种子 / 种苗', en: 'Seeds and seedlings', reason: 'plant health rules and import permits' },
+  { zh: '农药 / 化肥 / 饲料', en: 'Pesticides, fertiliser and animal feed', reason: 'hazardous or permit-only imports' },
   { zh: '医药 / 保健品', en: 'Medicines and supplements', reason: 'regulated imports' },
   { zh: '卡券 / 本地生活', en: 'Vouchers and local services', reason: 'only usable in China' },
   { zh: '二手车 / 整车', en: 'Vehicles', reason: 'not parcel freight' },
@@ -136,4 +156,4 @@ export function tree() {
 }
 
 /** Departments shown as product rows on the home page. */
-export const HOME_ROWS = ['beauty-wigs-human', 'phones', 'women', 'appliances', 'shoes', 'home'];
+export const HOME_ROWS = ['beauty-wigs-human', 'phones', 'solar', 'women', 'appliances', 'agri', 'shoes', 'home'];

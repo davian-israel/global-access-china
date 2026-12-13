@@ -6,7 +6,7 @@ import { category } from './taxonomy';
 const SAMPLE_CATEGORY: Record<string, string> = {
   'sample-1001': 'phones-earbuds', 'sample-1002': 'beauty-hair-bundles', 'sample-1003': 'women-dresses', 'sample-1004': 'home-storage',
   'sample-1005': 'phones-cases', 'sample-1006': 'baby-school', 'sample-1007': 'home-lighting', 'sample-1008': 'app-blenders',
-  'sample-1009': 'men-shirts', 'sample-1010': 'tools-solar', 'sample-1011': 'beauty-tools', 'sample-1012': 'baby-clothes',
+  'sample-1009': 'men-shirts', 'sample-1010': 'solar-lights', 'sample-1011': 'beauty-tools', 'sample-1012': 'baby-clothes',
   'sample-1013': 'phones-smartwatches', 'sample-1014': 'comp-projectors', 'sample-1015': 'beauty-wigs-lace', 'sample-1016': 'beauty-wigs-synthetic',
 };
 
