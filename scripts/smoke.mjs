@@ -42,6 +42,20 @@ await check('categories', async () => {
   return `${deps.length} departments, ${deps.reduce((s, d) => s + d.children.length, 0)} subcategories`;
 });
 
+await check('search suggestions ontology', async () => {
+  // Suggestions are built in the browser from these labels, so they cost no Taobao calls.
+  const all = deps.flatMap((d) => [d, ...d.children]);
+  const withAlt = all.filter((c) => Array.isArray(c.alt) && c.alt.length).length;
+  assert(withAlt >= 40, `only ${withAlt} categories have alternative labels`);
+  const find = (word) => all.find((c) => (c.alt || []).includes(word));
+  for (const [word, id] of [['sneakers', 'shoes-trainers'], ['weave', 'beauty-hair-bundles'], ['jewelry', 'acc-jewellery']]) {
+    assert(find(word)?.id === id, `"${word}" does not suggest ${id}`);
+  }
+  const js = await get('/assets/app.js');
+  assert(/role', 'combobox'/.test(js) && /role: 'listbox'/.test(js), 'search box is missing its suggestions list');
+  return `${withAlt} categories with alternative labels`;
+});
+
 const terms = live ? ['wireless earbuds', 'human hair wig', 'dress', 'air fryer', 'trainers', 'phone case'] : ['earbuds', 'wig', 'dress', 'blender', 'phone case', 'backpack'];
 let firstId = null;
 for (const term of light ? terms.slice(0, 2) : terms) {

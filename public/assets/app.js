@@ -82,13 +82,121 @@
     var input = h('input', { id: 'q', type: 'search', name: 'q', value: q, placeholder: 'Search in English, e.g. wireless earbuds', autocomplete: 'off' });
     mount.appendChild(h('header', { class: 'site' }, h('div', { class: 'wrap row' },
       h('a', { class: 'brand', href: '/' }, h('span', { class: 'mark' }, globeSvg()), h('span', null, 'Global-Access', h('span', { class: 'c', text: 'China' }))),
-      h('form', { class: 'search', action: '/shop.html', method: 'get', role: 'search' }, h('label', { class: 'sr', for: 'q', text: 'Search products' }), input, h('button', { type: 'submit', text: 'Search' })),
+      searchForm(input),
       h('a', { class: 'btn ghost', href: '/order.html', style: 'min-height:44px;padding:0 14px;font-size:14px' }, 'Track order'),
       h('a', { class: 'cartlink', href: '/cart.html' }, 'Cart (', h('span', { id: 'cart-count', text: '0' }), ')')
     )));
     mount.appendChild(categoryBar());
     updateCartCount();
     config().then(function (c) { if (c.dataSource === 'sample') preview.hidden = false; });
+  }
+
+  /* Search suggestions as you type: departments from the category ontology (already loaded for the
+     menu) and this browser's recent searches. No extra API calls, so no Taobao cost. */
+  var RECENT_KEY = 'gac_recent_searches_v1';
+  var recent = {
+    read: function () { try { var r = JSON.parse(localStorage.getItem(RECENT_KEY) || '[]'); return Array.isArray(r) ? r.filter(function (x) { return typeof x === 'string'; }) : []; } catch (e) { return []; } },
+    add: function (q) {
+      q = String(q || '').trim().slice(0, 80);
+      if (!q) return;
+      var list = recent.read().filter(function (x) { return x.toLowerCase() !== q.toLowerCase(); });
+      list.unshift(q);
+      try { localStorage.setItem(RECENT_KEY, JSON.stringify(list.slice(0, 8))); } catch (e) {}
+    }
+  };
+
+  function words(s) { return String(s || '').toLowerCase().replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter(Boolean); }
+
+  /** Score how well the typed words match a concept's labels: every typed word must start a label word. */
+  function matchScore(typed, labels) {
+    var best = 0;
+    labels.forEach(function (label, i) {
+      var lw = words(label);
+      var ok = typed.every(function (t) { return lw.some(function (w) { return w.indexOf(t) === 0 || (t.length > 3 && w.indexOf(t.replace(/s$/, '')) === 0); }); });
+      if (!ok) return;
+      var score = (i === 0 ? 3 : 2) + (label.toLowerCase().indexOf(typed.join(' ')) === 0 ? 2 : 0);
+      if (score > best) best = score;
+    });
+    return best;
+  }
+
+  function suggestFor(q, deps) {
+    var typed = words(q);
+    var out = [];
+    var rec = recent.read();
+    if (!typed.length) return rec.slice(0, 5).map(function (r) { return { kind: 'recent', text: r }; });
+    rec.forEach(function (r) { if (out.length < 3 && r.toLowerCase().indexOf(q.trim().toLowerCase()) === 0 && r.toLowerCase() !== q.trim().toLowerCase()) out.push({ kind: 'recent', text: r }); });
+    var hits = [];
+    deps.forEach(function (d) {
+      var s = matchScore(typed, [d.en].concat(d.alt || []));
+      if (s) hits.push({ kind: 'cat', id: d.id, text: d.en, sub: 'Department', score: s + 0.5 });
+      d.children.forEach(function (c) {
+        var cs = matchScore(typed, [c.en].concat(c.alt || []));
+        if (cs) hits.push({ kind: 'cat', id: c.id, text: c.en, sub: 'in ' + d.en, score: cs });
+      });
+    });
+    hits.sort(function (a, b) { return b.score - a.score; });
+    return out.concat(hits.slice(0, 7 - out.length));
+  }
+
+  function searchForm(input) {
+    var list = h('ul', { class: 'suggest', id: 'q-suggest', role: 'listbox', 'aria-label': 'Search suggestions', hidden: true });
+    var status = h('span', { class: 'sr', role: 'status', 'aria-live': 'polite' });
+    var form = h('form', { class: 'search', action: '/shop.html', method: 'get', role: 'search' },
+      h('label', { class: 'sr', for: 'q', text: 'Search products' }), input, h('button', { type: 'submit', text: 'Search' }), list, status);
+    input.setAttribute('role', 'combobox');
+    input.setAttribute('aria-autocomplete', 'list');
+    input.setAttribute('aria-expanded', 'false');
+    input.setAttribute('aria-controls', 'q-suggest');
+    var items = [];
+    var active = -1;
+    var deps = [];
+    categories().then(function (d) { deps = d; });
+
+    function close() { list.hidden = true; input.setAttribute('aria-expanded', 'false'); input.removeAttribute('aria-activedescendant'); active = -1; }
+    function go(item) {
+      if (item.kind === 'cat') { location.href = categoryUrl(item.id); return; }
+      input.value = item.text; recent.add(item.text); close(); form.submit();
+    }
+    function setActive(i) {
+      active = i;
+      Array.prototype.forEach.call(list.children, function (li, j) { li.setAttribute('aria-selected', String(j === i)); });
+      if (i >= 0) input.setAttribute('aria-activedescendant', 'q-opt-' + i); else input.removeAttribute('aria-activedescendant');
+    }
+    function render() {
+      items = suggestFor(input.value, deps);
+      list.textContent = '';
+      active = -1;
+      if (!items.length) { close(); status.textContent = ''; return; }
+      items.forEach(function (it, i) {
+        var li = h('li', { id: 'q-opt-' + i, role: 'option', 'aria-selected': 'false', class: it.kind },
+          h('span', { class: 'ico', 'aria-hidden': 'true', text: it.kind === 'recent' ? '↺' : '▦' }),
+          h('span', { class: 'lbl' }, h('span', { text: it.text }), it.sub ? h('span', { class: 'small muted', text: ' ' + it.sub }) : null));
+        li.addEventListener('mousedown', function (e) { e.preventDefault(); go(it); });
+        list.appendChild(li);
+      });
+      list.hidden = false;
+      input.setAttribute('aria-expanded', 'true');
+      status.textContent = items.length + ' suggestion' + (items.length === 1 ? '' : 's') + '. Use up and down arrows to choose.';
+    }
+    input.addEventListener('input', render);
+    input.addEventListener('focus', render);
+    input.addEventListener('blur', function () { setTimeout(close, 120); });
+    input.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        if (list.hidden) render();
+        if (!items.length) return;
+        e.preventDefault();
+        var n = items.length;
+        setActive(e.key === 'ArrowDown' ? (active + 1) % n : (active <= 0 ? n - 1 : active - 1));
+      } else if (e.key === 'Enter' && active >= 0 && !list.hidden) {
+        e.preventDefault(); go(items[active]);
+      } else if (e.key === 'Escape' && !list.hidden) {
+        e.stopPropagation(); close();
+      }
+    });
+    form.addEventListener('submit', function () { recent.add(input.value); });
+    return form;
   }
 
   var categoriesPromise = null;

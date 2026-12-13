@@ -14,6 +14,8 @@ export interface CategoryConcept {
   query: string;
   /** Short English hint shown under a department tile. */
   hint?: string;
+  /** SKOS altLabel: other English words shoppers type for this concept (search suggestions). */
+  alt?: string[];
 }
 
 type Sub = [id: string, en: string, zh: string, query?: string];
@@ -117,6 +119,38 @@ const DEPARTMENTS: Dept[] = [
   ] },
 ];
 
+/**
+ * SKOS altLabels: words shoppers use that are not in the preferred English label,
+ * so search suggestions can map "sneakers" to Trainers or "weave" to Hair bundles.
+ */
+const ALT_LABELS: Record<string, string[]> = {
+  'women-dresses': ['gown', 'maxi'], 'women-jeans': ['pants', 'leggings'], 'men-jeans': ['pants', 'chinos'],
+  'men-hoodies': ['jumper', 'sweater'], 'men-tshirts': ['tee', 'polo'], 'men-suits': ['tuxedo'],
+  'underwear-bras': ['lingerie', 'bralette'], 'underwear-pyjamas': ['pajamas', 'robe'],
+  'shoes-trainers': ['sneakers', 'running shoes'], 'shoes-slippers': ['sliders', 'flip flops'], 'shoes-heels': ['stilettos', 'pumps'],
+  'bags-luggage': ['luggage', 'travel bag'], 'bags-backpacks': ['rucksack', 'school bag'], 'bags-wallets': ['card holder'],
+  'acc-jewellery': ['jewelry', 'necklace', 'earrings', 'bracelet', 'ring'], 'acc-sunglasses': ['shades'],
+  'beauty-wigs-human': ['wig', 'frontal', 'bob wig'], 'beauty-wigs-lace': ['wig', 'closure', 'frontal'], 'beauty-wigs-synthetic': ['wig'],
+  'beauty-hair-bundles': ['weave', 'bundles', 'extensions'], 'beauty-braiding': ['braids', 'crochet hair', 'locs', 'extensions'],
+  'beauty-makeup': ['lipstick', 'foundation', 'lashes'], 'beauty-skincare': ['serum', 'moisturiser', 'moisturizer', 'face cream'],
+  'beauty-haircare': ['curling iron', 'straightener', 'flat iron'], 'beauty-nails': ['press on nails', 'gel polish'],
+  'phones-cases': ['phone cover', 'iphone case'], 'phones-chargers': ['charger', 'usb cable', 'type c'], 'phones-earbuds': ['airpods', 'headset', 'bluetooth'],
+  'phones-powerbanks': ['portable charger'], 'phones-smartwatches': ['fitness tracker', 'smart ring'], 'phones-holders': ['selfie stick', 'ring light'],
+  'comp-keyboards': ['mouse'], 'comp-storage': ['flash drive', 'hard drive', 'ssd', 'memory card'], 'comp-networking': ['router', 'wifi'],
+  'app-kitchen': ['kettle', 'rice cooker', 'microwave'], 'app-blenders': ['juicer', 'mixer'], 'app-cleaning': ['vacuum cleaner', 'mop'],
+  'home-bedding': ['bedsheet', 'duvet', 'pillow'], 'home-lighting': ['led', 'lamp', 'bulb'], 'home-rugs': ['carpet', 'doormat'],
+  'kitchen-cookware': ['frying pan', 'wok', 'pot'], 'kitchen-cups': ['flask', 'tumbler', 'water bottle'],
+  'baby-toys': ['lego', 'doll', 'puzzle'], 'baby-care': ['nappies', 'diapers', 'stroller', 'pram'],
+  'sports-fitness': ['gym', 'dumbbells', 'treadmill'], 'sports-football': ['soccer', 'jersey', 'boots'], 'sports-cycling': ['bicycle', 'bike'],
+  'auto-electronics': ['dash cam', 'dashcam', 'car charger'], 'tools-security': ['cctv', 'camera', 'doorbell'], 'tools-power': ['drill', 'grinder'],
+  'solar-panels': ['pv', 'photovoltaic'], 'solar-batteries': ['lifepo4', 'battery'], 'solar-power-stations': ['generator', 'ups'],
+  'solar-controllers': ['mppt', 'pwm'], 'solar-pumps': ['borehole pump', 'submersible pump'],
+  'agri-poultry': ['chicken', 'drinker', 'feeder', 'broiler'], 'agri-incubators': ['hatchery', 'eggs'], 'agri-aquaculture': ['fish pond', 'aerator', 'tilapia'],
+  'agri-irrigation': ['drip', 'sprinkler', 'hose'], 'mach-water-pumps': ['irrigation pump', 'borehole'], 'mach-mills': ['hammer mill', 'grinder'],
+  'mach-threshers': ['maize sheller', 'corn sheller'], 'mach-generators': ['diesel engine', 'genset'], 'mach-tillers': ['rotavator', 'power tiller'],
+  'pets-dog': ['dog collar', 'leash'], 'pets-cat': ['litter', 'cat tree'], 'gifts-party': ['balloons', 'birthday'],
+};
+
 /** Taobao departments we leave out, and why. */
 export const EXCLUDED = [
   { zh: '生鲜 / 食品', en: 'Fresh food and groceries', reason: 'perishable and restricted by customs' },
@@ -130,8 +164,8 @@ export const EXCLUDED = [
 ];
 
 export const CATEGORIES: CategoryConcept[] = DEPARTMENTS.flatMap((d) => [
-  { id: d.id, en: d.en, zh: d.zh, broader: null, query: d.zh, hint: d.hint },
-  ...d.subs.map(([id, en, zh, query]) => ({ id, en, zh, broader: d.id, query: query ?? zh })),
+  { id: d.id, en: d.en, zh: d.zh, broader: null, query: d.zh, hint: d.hint, alt: ALT_LABELS[d.id] },
+  ...d.subs.map(([id, en, zh, query]) => ({ id, en, zh, broader: d.id, query: query ?? zh, alt: ALT_LABELS[id] })),
 ]);
 
 const BY_ID = new Map(CATEGORIES.map((c) => [c.id, c]));
@@ -151,7 +185,8 @@ export function tree() {
     en: d.en,
     zh: d.zh,
     hint: d.hint,
-    children: narrower(d.id).map((c) => ({ id: c.id, en: c.en, zh: c.zh })),
+    alt: d.alt,
+    children: narrower(d.id).map((c) => ({ id: c.id, en: c.en, zh: c.zh, alt: c.alt })),
   }));
 }
 
