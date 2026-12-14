@@ -120,23 +120,84 @@
     return best;
   }
 
+  /** Score every concept in the ontology (preferred label plus altLabels) with `scorer`, best first. */
+  function rankConcepts(deps, scorer) {
+    var hits = [];
+    deps.forEach(function (d) {
+      var s = scorer([d.en].concat(d.alt || []));
+      if (s) hits.push({ kind: 'cat', id: d.id, text: d.en, sub: 'Department', score: s + 0.5 });
+      d.children.forEach(function (c) {
+        var cs = scorer([c.en].concat(c.alt || []));
+        if (cs) hits.push({ kind: 'cat', id: c.id, text: c.en, sub: 'in ' + d.en, score: cs });
+      });
+    });
+    return hits.sort(function (a, b) { return b.score - a.score; });
+  }
+
   function suggestFor(q, deps) {
     var typed = words(q);
     var out = [];
     var rec = recent.read();
     if (!typed.length) return rec.slice(0, 5).map(function (r) { return { kind: 'recent', text: r }; });
     rec.forEach(function (r) { if (out.length < 3 && r.toLowerCase().indexOf(q.trim().toLowerCase()) === 0 && r.toLowerCase() !== q.trim().toLowerCase()) out.push({ kind: 'recent', text: r }); });
-    var hits = [];
-    deps.forEach(function (d) {
-      var s = matchScore(typed, [d.en].concat(d.alt || []));
-      if (s) hits.push({ kind: 'cat', id: d.id, text: d.en, sub: 'Department', score: s + 0.5 });
-      d.children.forEach(function (c) {
-        var cs = matchScore(typed, [c.en].concat(c.alt || []));
-        if (cs) hits.push({ kind: 'cat', id: c.id, text: c.en, sub: 'in ' + d.en, score: cs });
-      });
-    });
-    hits.sort(function (a, b) { return b.score - a.score; });
+    var hits = rankConcepts(deps, function (labels) { return matchScore(typed, labels); });
     return out.concat(hits.slice(0, 7 - out.length));
+  }
+
+  /** Levenshtein distance, giving up (returns max+1) once it is clearly above `max`. */
+  function editDistance(a, b, max) {
+    if (Math.abs(a.length - b.length) > max) return max + 1;
+    var prev = [], i, j;
+    for (j = 0; j <= b.length; j++) prev[j] = j;
+    for (i = 1; i <= a.length; i++) {
+      var cur = [i], low = i;
+      for (j = 1; j <= b.length; j++) {
+        cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+        if (cur[j] < low) low = cur[j];
+      }
+      if (low > max) return max + 1;
+      prev = cur;
+    }
+    return prev[b.length];
+  }
+
+  /** How closely a typed word matches a label word (0 = not at all), allowing a typo or two in
+      longer words ("sneekers", "blendr"); fewer edits score higher. */
+  function nearWord(t, w) {
+    if (t.length < 3) return t === w ? 1 : 0;
+    if (w.indexOf(t) === 0) return 1;
+    var stem = function (x) { return x.replace(/(es|s)$/, ''); };
+    var max = t.length >= 6 ? 2 : t.length >= 4 ? 1 : 0;
+    if (!max) return 0;
+    var d = Math.min(editDistance(t, w, max), editDistance(stem(t), stem(w), max));
+    return d <= max ? 1 - d * 0.25 : 0;
+  }
+
+  function fuzzyScore(typed, labels) {
+    var best = 0;
+    labels.forEach(function (label, i) {
+      var lw = words(label);
+      var s = typed.reduce(function (sum, t) { return sum + Math.max.apply(null, lw.map(function (w) { return nearWord(t, w); }).concat(0)); }, 0) / typed.length;
+      if (s >= 0.5 && s + (i === 0 ? 0.1 : 0) > best) best = s + (i === 0 ? 0.1 : 0);
+    });
+    return best;
+  }
+
+  /** "Did you mean": the departments closest to a search, exact word matches first, then near spellings. */
+  function closestCategories(q, deps, n) {
+    var typed = words(q).filter(function (t) { return t.length > 1; });
+    if (!typed.length) return [];
+    var hits = rankConcepts(deps, function (labels) { return matchScore(typed, labels); });
+    if (!hits.length) hits = rankConcepts(deps, function (labels) { return fuzzyScore(typed, labels); });
+    var seen = {};
+    return hits.filter(function (x) { if (seen[x.id]) return false; seen[x.id] = true; return true; }).slice(0, n || 5);
+  }
+
+  /** Categories we deliberately do not sell (from the ontology's EXCLUDED list) that a search names. */
+  function excludedFor(q, excluded) {
+    var typed = words(q).filter(function (t) { return t.length >= 4; });
+    if (!typed.length) return null;
+    return excluded.find(function (x) { var lw = words(x.en); return typed.some(function (t) { return lw.some(function (w) { return nearWord(t, w); }); }); }) || null;
   }
 
   function searchForm(input) {
@@ -199,11 +260,13 @@
     return form;
   }
 
-  var categoriesPromise = null;
-  function categories() {
-    if (!categoriesPromise) categoriesPromise = api('/catalog/categories').then(function (r) { return r.departments; }).catch(function () { return []; });
-    return categoriesPromise;
+  var ontologyPromise = null;
+  function ontology() {
+    if (!ontologyPromise) ontologyPromise = api('/catalog/categories').catch(function () { return {}; });
+    return ontologyPromise;
   }
+  function categories() { return ontology().then(function (r) { return r.departments || []; }); }
+  function excludedCategories() { return ontology().then(function (r) { return r.excluded || []; }); }
 
   function categoryUrl(id) { return '/shop.html?c=' + encodeURIComponent(id); }
 
@@ -273,6 +336,7 @@
     mount.appendChild(h('div', { class: 'err', role: 'alert', text: (err && err.message) || 'Something went wrong. Please try again.' }));
   }
 
-  window.GAC = { h: h, api: api, money: money, qs: qs, cart: cart, config: config, productCard: productCard, showError: showError, categories: categories, categoryUrl: categoryUrl, thumb: thumb };
+  window.GAC = { h: h, api: api, money: money, qs: qs, cart: cart, config: config, productCard: productCard, showError: showError, categories: categories, excludedCategories: excludedCategories, categoryUrl: categoryUrl, thumb: thumb,
+    closestCategories: closestCategories, excludedFor: excludedFor, recentSearches: recent.read };
   document.addEventListener('DOMContentLoaded', function () { header(); footer(); });
 })();

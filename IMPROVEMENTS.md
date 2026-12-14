@@ -8,7 +8,6 @@ Rules for every item: no extra Taobao API calls on page load unless cached (ever
 works on a phone first; accessible (labels, keyboard, contrast); no fake reviews, ratings or stock counts.
 
 ## Find
-- [ ] "Did you mean" and zero-result help: suggest the closest department and popular searches
 - [ ] Filter chips above results showing active filters, each removable in one tap
 - [ ] Remember the last sort and price filter during the visit
 - [ ] Department icons on tiles and in the menu (simple inline SVG, no copyrighted icons)
@@ -16,6 +15,8 @@ works on a phone first; accessible (labels, keyboard, contrast); no fake reviews
 - [ ] Recently viewed products row on home and product pages (stored in the browser)
 - [ ] Phone header is tall (shipping bar + preview banner + logo + search take ~45% of an iPhone screen before products): make the bars dismissible or one line
 - [ ] "Clear recent searches" control in the suggestions list
+- [ ] "Shop the department" link above search results when the query matches a category (reuse closestCategories)
+- [ ] Typo-tolerant search: when Taobao returns nothing, offer a one-tap search for the corrected spelling (needs a cached word list from the ontology labels)
 
 ## Decide
 - [ ] Product image zoom and swipeable gallery on phones
@@ -38,6 +39,7 @@ works on a phone first; accessible (labels, keyboard, contrast); no fake reviews
 - [ ] FAQ page: shipping times, duties, returns, how buying from Taobao works
 
 ## Done
+- [x] 2026-12-14 Zero-result help: "Did you mean" departments from the ontology (labels and altLabels, typo-tolerant: sneekers → Trainers), explains EXCLUDED categories (e.g. seeds, medicines), "Remove price filter" button, recent searches, featured departments (HOME_ROWS flagged `featured` in taxonomy.ts); no API calls
 - [x] 2026-12-13 Search suggestions as you type: departments and subcategories from the ontology (new SKOS altLabels, e.g. sneakers → Trainers, weave → Hair bundles) plus recent searches; keyboard and screen-reader friendly; no API calls
 - [x] 2026-12-13 New departments: Solar and power (10), Agricultural supplies (10), Farm machinery (11); seeds, pesticides, fertiliser and feed listed as excluded
 - [x] 2026-12-13 Taobao department catalogue (18 departments, 125 subcategories), browse and search pages with sort, price filter and paging, home rows, shopper smoke test

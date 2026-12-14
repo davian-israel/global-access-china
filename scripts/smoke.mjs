@@ -56,6 +56,27 @@ await check('search suggestions ontology', async () => {
   return `${withAlt} categories with alternative labels`;
 });
 
+await check('zero-result help', async () => {
+  // "Did you mean" runs in the browser from the ontology, so test the shipped code itself.
+  const js = await get('/assets/app.js');
+  const win = {};
+  new Function('window', 'document', js)(win, { addEventListener() {} });
+  const G = win.GAC;
+  assert(G && G.closestCategories, 'app.js does not expose closestCategories');
+  for (const [q, id] of [['sneekers', 'shoes-trainers'], ['blendr', 'app-blenders'], ['lace frontal wig', 'beauty-wigs-lace'], ['solar panel', 'solar-panels']]) {
+    const ids = G.closestCategories(q, deps, 5).map((c) => c.id);
+    assert(ids[0] === id, `"${q}" suggests ${ids.join(', ') || 'nothing'} first, not ${id}`);
+  }
+  const cats = await get('/api/catalog/categories');
+  assert(G.excludedFor('medicine', cats.excluded), '"medicine" is not explained as excluded');
+  assert(!G.excludedFor('dress', cats.excluded), '"dress" wrongly flagged as excluded');
+  const featured = deps.flatMap((d) => [d, ...d.children]).filter((c) => c.featured).length;
+  assert(featured >= 4, `only ${featured} featured departments to offer`);
+  const shop = await get('/assets/shop.js');
+  assert(/function noResults/.test(shop) && /Remove price filter/.test(shop), 'search page has no zero-result help');
+  return `typos map to departments; ${featured} featured`;
+});
+
 const terms = live ? ['wireless earbuds', 'human hair wig', 'dress', 'air fryer', 'trainers', 'phone case'] : ['earbuds', 'wig', 'dress', 'blender', 'phone case', 'backpack'];
 let firstId = null;
 for (const term of light ? terms.slice(0, 2) : terms) {

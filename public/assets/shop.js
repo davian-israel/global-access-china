@@ -51,16 +51,52 @@
       crumbs(p, r);
       if (p.c) sideCategory(r); else sideDepartments(null);
       out.textContent = '';
-      if (!r.items.length) {
-        out.appendChild(h('div', { class: 'panel stack', style: 'grid-column:1/-1' },
-          h('strong', { text: 'No products found.' }),
-          h('span', { class: 'muted', text: r.sample ? 'The preview catalogue is small. Live Taobao products appear once the store is connected.' : 'Try fewer or different words, remove the price filter, or browse a department.' }),
-          h('a', { href: '/shop.html', text: 'Browse all departments' })));
-      }
+      if (!r.items.length) out.appendChild(noResults(p, r));
       r.items.forEach(function (it) { out.appendChild(G.productCard(it)); });
       pager(p, r);
     }).catch(function (e) { G.showError(out, e); });
   });
+
+  /* Zero-result help, built from the category ontology and this browser's recent searches:
+     no extra API calls, so no Taobao cost. */
+  function noResults(p, r) {
+    var box = h('div', { class: 'panel stack noresults', style: 'grid-column:1/-1' },
+      h('h2', { text: p.q ? 'No products found for “' + p.q + '”' : 'No products found here yet' }),
+      h('p', { class: 'muted', text: r.sample ? 'The preview catalogue is small. Live Taobao products appear once the store is connected.' : 'Try fewer or different words, or one of the suggestions below.' }));
+    if (p.min || p.max) {
+      box.appendChild(h('div', null, h('button', { type: 'button', class: 'btn ghost', text: 'Remove price filter',
+        onclick: function () { go({ min: '', max: '', page: 1 }); } })));
+    }
+    var extra = h('div', { class: 'stack', style: 'gap:16px' });
+    box.appendChild(extra);
+    box.appendChild(h('a', { href: '/shop.html', text: 'Browse all departments' }));
+    Promise.all([G.categories(), G.excludedCategories()]).then(function (res) {
+      var deps = res[0], excluded = res[1];
+      var ex = p.q ? G.excludedFor(p.q, excluded) : null;
+      if (ex) extra.appendChild(h('p', { class: 'chip', text: 'We don’t sell ' + ex.en.toLowerCase() + ': ' + ex.reason + '.' }));
+      var near = p.q ? G.closestCategories(p.q, deps, 5) : [];
+      if (near.length) extra.appendChild(chipGroup('Did you mean', near.map(function (c) { return { href: G.categoryUrl(c.id), text: c.text, sub: c.sub }; })));
+      var rec = G.recentSearches().filter(function (x) { return x.toLowerCase() !== p.q.toLowerCase(); }).slice(0, 5);
+      if (rec.length) extra.appendChild(chipGroup('Your recent searches', rec.map(function (x) { return { href: '/shop.html?q=' + encodeURIComponent(x), text: x }; })));
+      if (!near.length) {
+        var featured = [];
+        deps.forEach(function (d) {
+          if (d.featured) featured.push({ href: G.categoryUrl(d.id), text: d.en });
+          d.children.forEach(function (c) { if (c.featured) featured.push({ href: G.categoryUrl(c.id), text: c.en }); });
+        });
+        if (featured.length) extra.appendChild(chipGroup('Featured departments', featured));
+      }
+    });
+    return box;
+  }
+
+  function chipGroup(title, links) {
+    return h('section', { class: 'stack', style: 'gap:8px' }, h('h3', { style: 'font-size:16px', text: title }),
+      h('ul', { class: 'opts', role: 'list' }, links.map(function (l) {
+        return h('li', null, h('a', { class: 'opt', href: l.href, style: 'display:inline-flex;align-items:center;text-decoration:none' },
+          h('span', { text: l.text }), l.sub ? h('span', { class: 'small muted', text: '\u00a0' + l.sub }) : null));
+      })));
+  }
 
   function crumbs(p, r) {
     var c = document.getElementById('crumbs');

@@ -186,9 +186,10 @@ export function tree() {
     zh: d.zh,
     hint: d.hint,
     alt: d.alt,
-    children: narrower(d.id).map((c) => ({ id: c.id, en: c.en, zh: c.zh, alt: c.alt })),
+    featured: HOME_ROWS.includes(d.id) || undefined,
+    children: narrower(d.id).map((c) => ({ id: c.id, en: c.en, zh: c.zh, alt: c.alt, featured: HOME_ROWS.includes(c.id) || undefined })),
   }));
 }
 
-/** Departments shown as product rows on the home page. */
+/** Featured concepts: shown as product rows on the home page and offered when a search finds nothing. */
 export const HOME_ROWS = ['beauty-wigs-human', 'phones', 'solar', 'women', 'appliances', 'agri', 'shoes', 'home'];

@@ -129,3 +129,5 @@ footer.site .wrap{padding:36px 20px;display:flex;flex-wrap:wrap;gap:28px;justify
 .rowhead{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
 .hscroll{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(190px,220px);gap:16px;overflow-x:auto;padding-bottom:6px}
 @media (max-width:700px){.filters{max-width:none}.catbar-row{padding:0 12px}}
+.noresults ul.opts{list-style:none;margin:0;padding:0}
+.noresults h2{font-size:20px}
