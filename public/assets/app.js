@@ -336,7 +336,23 @@
     mount.appendChild(h('div', { class: 'err', role: 'alert', text: (err && err.message) || 'Something went wrong. Please try again.' }));
   }
 
-  window.GAC = { h: h, api: api, money: money, qs: qs, cart: cart, config: config, productCard: productCard, showError: showError, categories: categories, excludedCategories: excludedCategories, categoryUrl: categoryUrl, thumb: thumb,
+  /* Active filters on a listing page, each with the URL change that removes it.
+     p: { q, c, sort, min, max }; cat: the browsed category (with .parent) or null. */
+  var SORT_LABELS = { relevance: 'Best match', best: 'Best sellers', price_asc: 'Price: low to high', price_desc: 'Price: high to low' };
+  function activeFilters(p, cat) {
+    var out = [];
+    if (cat && cat.parent) out.push({ key: 'c', label: cat.en, remove: { c: cat.parent.id } });
+    var min = Number(p.min) > 0 ? Number(p.min) : 0, max = Number(p.max) > 0 ? Number(p.max) : 0;
+    if (min || max) {
+      var whole = function (n) { return '$' + (n % 1 ? n.toFixed(2) : n); };
+      out.push({ key: 'price', label: min && max ? whole(min) + ' – ' + whole(max) : min ? 'Over ' + whole(min) : 'Under ' + whole(max), remove: { min: '', max: '' } });
+    }
+    var dflt = p.c ? 'best' : 'relevance';
+    if (p.sort && p.sort !== dflt && SORT_LABELS[p.sort]) out.push({ key: 'sort', label: SORT_LABELS[p.sort], remove: { sort: '' } });
+    return out;
+  }
+
+  window.GAC = { h: h, api: api, activeFilters: activeFilters, money: money, qs: qs, cart: cart, config: config, productCard: productCard, showError: showError, categories: categories, excludedCategories: excludedCategories, categoryUrl: categoryUrl, thumb: thumb,
     closestCategories: closestCategories, excludedFor: excludedFor, recentSearches: recent.read };
   document.addEventListener('DOMContentLoaded', function () { header(); footer(); });
 })();

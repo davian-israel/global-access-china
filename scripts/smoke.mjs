@@ -77,6 +77,27 @@ await check('zero-result help', async () => {
   return `typos map to departments; ${featured} featured`;
 });
 
+await check('active filter chips', async () => {
+  // Chips are built in the browser from the URL, so test the shipped code itself.
+  const js = await get('/assets/app.js');
+  const win = {};
+  new Function('window', 'document', js)(win, { addEventListener() {} });
+  const G = win.GAC;
+  assert(G && G.activeFilters, 'app.js does not expose activeFilters');
+  const sub = { id: 'shoes-trainers', en: 'Trainers', parent: { id: 'shoes', en: 'Shoes' } };
+  const f = G.activeFilters({ q: '', c: 'shoes-trainers', sort: 'price_asc', min: '10', max: '50' }, sub);
+  assert(f.map((x) => x.key).join() === 'c,price,sort', `chips were ${f.map((x) => x.key)}`);
+  assert(f[0].remove.c === 'shoes', 'removing a subcategory does not go back to its department');
+  assert(f[1].label === '$10 – $50' && f[1].remove.min === '' && f[1].remove.max === '', `price chip ${f[1].label}`);
+  assert(G.activeFilters({ q: 'x', max: '20' }, null)[0].label === 'Under $20', 'max-only price chip wrong');
+  assert(!G.activeFilters({ q: 'dress', sort: 'relevance' }, null).length, 'default search shows chips');
+  assert(!G.activeFilters({ c: 'shoes', sort: 'best' }, { id: 'shoes', en: 'Shoes', parent: null }).length, 'default department shows chips');
+  const shop = await get('/assets/shop.js');
+  const page = await fetch(base + '/shop.html').then((r) => r.text());
+  assert(/function filterChips/.test(shop) && /id="active-filters"/.test(page), 'search page has no filter chips');
+  return 'category, price and sort chips each removable';
+});
+
 const terms = live ? ['wireless earbuds', 'human hair wig', 'dress', 'air fryer', 'trainers', 'phone case'] : ['earbuds', 'wig', 'dress', 'blender', 'phone case', 'backpack'];
 let firstId = null;
 for (const term of light ? terms.slice(0, 2) : terms) {

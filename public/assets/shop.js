@@ -49,6 +49,7 @@
         ? (r.total && r.total > r.items.length ? r.total.toLocaleString() + ' products' : r.items.length + ' products on this page') + (r.sample ? ' (sample catalogue)' : '')
         : '';
       crumbs(p, r);
+      filterChips(p, r);
       if (p.c) sideCategory(r); else sideDepartments(null);
       out.textContent = '';
       if (!r.items.length) out.appendChild(noResults(p, r));
@@ -88,6 +89,27 @@
       }
     });
     return box;
+  }
+
+  /* Removable chips for the filters in use, so a shopper on a phone sees and undoes them
+     without scrolling back to the filter panel. Pure URL changes: no extra API calls. */
+  function filterChips(p, r) {
+    var el = document.getElementById('active-filters');
+    var list = G.activeFilters(p, p.c ? r.category : null);
+    el.textContent = '';
+    el.hidden = !list.length;
+    if (!list.length) return;
+    var ul = h('ul', { role: 'list', 'aria-label': 'Active filters' }, list.map(function (f) {
+      return h('li', null, h('button', { type: 'button', class: 'fchip', 'aria-label': 'Remove filter: ' + f.label,
+        onclick: function () { go(Object.assign({ page: 1 }, f.remove)); } },
+        h('span', { text: f.label }), h('span', { class: 'x', 'aria-hidden': 'true', text: '×' })));
+    }));
+    if (list.length > 1) {
+      var all = { page: 1 };
+      list.forEach(function (f) { Object.assign(all, f.remove); });
+      ul.appendChild(h('li', null, h('button', { type: 'button', class: 'fclear', text: 'Clear all', onclick: function () { go(all); } })));
+    }
+    el.appendChild(ul);
   }
 
   function chipGroup(title, links) {

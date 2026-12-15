@@ -8,7 +8,6 @@ Rules for every item: no extra Taobao API calls on page load unless cached (ever
 works on a phone first; accessible (labels, keyboard, contrast); no fake reviews, ratings or stock counts.
 
 ## Find
-- [ ] Filter chips above results showing active filters, each removable in one tap
 - [ ] Remember the last sort and price filter during the visit
 - [ ] Department icons on tiles and in the menu (simple inline SVG, no copyrighted icons)
 - [ ] Search inside a department (keep `c` when searching from a category page)
@@ -16,6 +15,7 @@ works on a phone first; accessible (labels, keyboard, contrast); no fake reviews
 - [ ] Phone header is tall (shipping bar + preview banner + logo + search take ~45% of an iPhone screen before products): make the bars dismissible or one line
 - [ ] "Clear recent searches" control in the suggestions list
 - [ ] "Shop the department" link above search results when the query matches a category (reuse closestCategories)
+- [ ] Phone results page: the department list and price form sit above the products, so shoppers scroll a full screen before the first result; collapse them into a "Filters" button/sheet on phones
 - [ ] Typo-tolerant search: when Taobao returns nothing, offer a one-tap search for the corrected spelling (needs a cached word list from the ontology labels)
 
 ## Decide
@@ -39,6 +39,7 @@ works on a phone first; accessible (labels, keyboard, contrast); no fake reviews
 - [ ] FAQ page: shipping times, duties, returns, how buying from Taobao works
 
 ## Done
+- [x] 2026-12-15 Active filter chips above results (subcategory, price range, non-default sort), each removable in one tap, plus "Clear all"; 44px touch targets; built from the URL, no API calls
 - [x] 2026-12-14 Zero-result help: "Did you mean" departments from the ontology (labels and altLabels, typo-tolerant: sneekers → Trainers), explains EXCLUDED categories (e.g. seeds, medicines), "Remove price filter" button, recent searches, featured departments (HOME_ROWS flagged `featured` in taxonomy.ts); no API calls
 - [x] 2026-12-13 Search suggestions as you type: departments and subcategories from the ontology (new SKOS altLabels, e.g. sneakers → Trainers, weave → Hair bundles) plus recent searches; keyboard and screen-reader friendly; no API calls
 - [x] 2026-12-13 New departments: Solar and power (10), Agricultural supplies (10), Farm machinery (11); seeds, pesticides, fertiliser and feed listed as excluded

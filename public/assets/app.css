@@ -131,3 +131,10 @@ footer.site .wrap{padding:36px 20px;display:flex;flex-wrap:wrap;gap:28px;justify
 @media (max-width:700px){.filters{max-width:none}.catbar-row{padding:0 12px}}
 .noresults ul.opts{list-style:none;margin:0;padding:0}
 .noresults h2{font-size:20px}
+.activef{margin:-4px 0 14px}
+.activef ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.fchip{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 12px 0 14px;border-radius:999px;border:1px solid var(--green-line);background:var(--green-soft);color:var(--green-dark);font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+.fchip .x{font-size:18px;line-height:1}
+.fchip:hover{border-color:var(--green)}
+.fchip:focus-visible,.fclear:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.fclear{min-height:44px;padding:0 10px;border:none;background:none;color:var(--green);font:inherit;font-size:14px;font-weight:600;text-decoration:underline;cursor:pointer}
