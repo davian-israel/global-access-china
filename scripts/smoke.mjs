@@ -98,6 +98,31 @@ await check('active filter chips', async () => {
   return 'category, price and sort chips each removable';
 });
 
+await check('remembered sort and price', async () => {
+  // Kept in sessionStorage and applied to the URL before the single listing request: test the shipped code.
+  const js = await get('/assets/app.js');
+  const store = {};
+  const win = {};
+  new Function('window', 'document', 'sessionStorage', js)(win, { addEventListener() {} },
+    { getItem: (k) => store[k] ?? null, setItem: (k, v) => { store[k] = String(v); } });
+  const P = win.GAC && win.GAC.listPrefs;
+  assert(P, 'app.js does not expose listPrefs');
+  P.save({ q: 'dress', sort: 'price_asc', min: '10', max: '', page: 3 });
+  const saved = P.read();
+  assert(saved.sort === 'price_asc' && saved.min === '10' && saved.max === '' && !('q' in saved), `saved ${JSON.stringify(saved)}`);
+  const a = P.apply({ q: 'shoes', c: '', sort: '', min: '', max: '', page: 1 }, saved);
+  assert(a.remembered && a.sort === 'price_asc' && a.min === '10' && a.q === 'shoes', 'new search does not keep the last sort and price');
+  assert(P.apply({ c: 'beauty', sort: 'best', min: '', max: '' }, saved).sort === 'best', 'remembered values override the URL');
+  assert(!P.apply({ q: '', c: '', sort: '', min: '', max: '' }, saved).remembered, 'applied on the all-departments page');
+  P.save({ q: 'shoes', sort: '', min: '', max: '' });
+  assert(!P.apply({ q: 'bag', sort: '', min: '', max: '' }, P.read()).remembered, 'cleared filters still remembered');
+  const junk = P.clean({ sort: 'evil', min: '-5', max: 'abc' });
+  assert(!junk.sort && !junk.min && !junk.max, 'bad stored values not discarded');
+  const shop = await get('/assets/shop.js');
+  assert(/listPrefs\.apply/.test(shop) && /listPrefs\.save/.test(shop), 'listing page does not use remembered filters');
+  return 'kept across searches, cleared when removed, URL wins';
+});
+
 const terms = live ? ['wireless earbuds', 'human hair wig', 'dress', 'air fryer', 'trainers', 'phone case'] : ['earbuds', 'wig', 'dress', 'blender', 'phone case', 'backpack'];
 let firstId = null;
 for (const term of light ? terms.slice(0, 2) : terms) {

@@ -8,16 +8,22 @@
     return { q: p.get('q') || '', c: p.get('c') || '', sort: p.get('sort') || '', min: p.get('min') || '', max: p.get('max') || '', page: Math.max(1, Number(p.get('page')) || 1) };
   }
 
-  function go(change) {
-    var p = Object.assign(params(), change);
+  function href(p) {
     var u = new URLSearchParams();
     ['q', 'c', 'sort', 'min', 'max'].forEach(function (k) { if (p[k]) u.set(k, p[k]); });
     if (p.page > 1) u.set('page', p.page);
-    location.href = '/shop.html?' + u.toString();
+    return '/shop.html?' + u.toString();
+  }
+
+  function go(change) {
+    var p = Object.assign(params(), change);
+    G.listPrefs.save(p); // remember this sort and price for the rest of the visit
+    location.href = href(p);
   }
 
   document.addEventListener('DOMContentLoaded', function () {
-    var p = params();
+    var p = G.listPrefs.apply(params(), G.listPrefs.read());
+    if (p.remembered) { try { history.replaceState(null, '', href(p)); } catch (e) {} }
     var out = document.getElementById('results');
     var sortSel = document.getElementById('sort');
     document.getElementById('min').value = p.min;
@@ -99,6 +105,7 @@
     el.textContent = '';
     el.hidden = !list.length;
     if (!list.length) return;
+    if (p.remembered) el.appendChild(h('p', { class: 'small muted', style: 'margin:0 0 6px', text: 'Kept from your last search. Tap a filter to remove it.' }));
     var ul = h('ul', { role: 'list', 'aria-label': 'Active filters' }, list.map(function (f) {
       return h('li', null, h('button', { type: 'button', class: 'fchip', 'aria-label': 'Remove filter: ' + f.label,
         onclick: function () { go(Object.assign({ page: 1 }, f.remove)); } },

@@ -352,7 +352,28 @@
     return out;
   }
 
-  window.GAC = { h: h, api: api, activeFilters: activeFilters, money: money, qs: qs, cart: cart, config: config, productCard: productCard, showError: showError, categories: categories, excludedCategories: excludedCategories, categoryUrl: categoryUrl, thumb: thumb,
+  /* The shopper's last sort and price filter, remembered for this visit only (sessionStorage),
+     so a new search or department keeps them. Applied to the URL before the one listing
+     request, so it never adds an API call. apply() is pure so the smoke test can run it. */
+  var PREFS_KEY = 'gac_list_prefs';
+  var listPrefs = {
+    clean: function (x) {
+      x = x || {};
+      var num = function (v) { var n = Number(v); return v !== '' && v != null && isFinite(n) && n > 0 ? String(n) : ''; };
+      return { sort: SORT_LABELS[x.sort] ? x.sort : '', min: num(x.min), max: num(x.max) };
+    },
+    read: function () { try { return listPrefs.clean(JSON.parse(sessionStorage.getItem(PREFS_KEY) || '{}')); } catch (e) { return listPrefs.clean(); } },
+    save: function (p) { try { sessionStorage.setItem(PREFS_KEY, JSON.stringify(listPrefs.clean(p))); } catch (e) {} },
+    /* p: listing params from the URL. Returns p with the remembered values filled in when the
+       URL is a search or department that sets no sort or price of its own. */
+    apply: function (p, saved) {
+      saved = listPrefs.clean(saved);
+      if (!(p.q || p.c) || p.sort || p.min || p.max || !(saved.sort || saved.min || saved.max)) return p;
+      return Object.assign({}, p, saved, { remembered: true });
+    }
+  };
+
+  window.GAC = { h: h, api: api, activeFilters: activeFilters, listPrefs: listPrefs, money: money, qs: qs, cart: cart, config: config, productCard: productCard, showError: showError, categories: categories, excludedCategories: excludedCategories, categoryUrl: categoryUrl, thumb: thumb,
     closestCategories: closestCategories, excludedFor: excludedFor, recentSearches: recent.read };
   document.addEventListener('DOMContentLoaded', function () { header(); footer(); });
 })();

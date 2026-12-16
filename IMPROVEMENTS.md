@@ -8,7 +8,6 @@ Rules for every item: no extra Taobao API calls on page load unless cached (ever
 works on a phone first; accessible (labels, keyboard, contrast); no fake reviews, ratings or stock counts.
 
 ## Find
-- [ ] Remember the last sort and price filter during the visit
 - [ ] Department icons on tiles and in the menu (simple inline SVG, no copyrighted icons)
 - [ ] Search inside a department (keep `c` when searching from a category page)
 - [ ] Recently viewed products row on home and product pages (stored in the browser)
@@ -17,6 +16,7 @@ works on a phone first; accessible (labels, keyboard, contrast); no fake reviews
 - [ ] "Shop the department" link above search results when the query matches a category (reuse closestCategories)
 - [ ] Phone results page: the department list and price form sit above the products, so shoppers scroll a full screen before the first result; collapse them into a "Filters" button/sheet on phones
 - [ ] Typo-tolerant search: when Taobao returns nothing, offer a one-tap search for the corrected spelling (needs a cached word list from the ontology labels)
+- [ ] Price filter inputs are 40px tall and the sort select is 40px: raise to 44px touch targets on phones to match the filter chips
 
 ## Decide
 - [ ] Product image zoom and swipeable gallery on phones
@@ -39,6 +39,7 @@ works on a phone first; accessible (labels, keyboard, contrast); no fake reviews
 - [ ] FAQ page: shipping times, duties, returns, how buying from Taobao works
 
 ## Done
+- [x] 2026-12-16 Remember the last sort and price filter during the visit (sessionStorage): a new search or department that sets none keeps them, shown as removable chips with a "Kept from your last search" note; removing a chip forgets it; URL values always win; no extra API calls
 - [x] 2026-12-15 Active filter chips above results (subcategory, price range, non-default sort), each removable in one tap, plus "Clear all"; 44px touch targets; built from the URL, no API calls
 - [x] 2026-12-14 Zero-result help: "Did you mean" departments from the ontology (labels and altLabels, typo-tolerant: sneekers → Trainers), explains EXCLUDED categories (e.g. seeds, medicines), "Remove price filter" button, recent searches, featured departments (HOME_ROWS flagged `featured` in taxonomy.ts); no API calls
 - [x] 2026-12-13 Search suggestions as you type: departments and subcategories from the ontology (new SKOS altLabels, e.g. sneakers → Trainers, weave → Hair bundles) plus recent searches; keyboard and screen-reader friendly; no API calls
