@@ -77,6 +77,22 @@ await check('zero-result help', async () => {
   return `typos map to departments; ${featured} featured`;
 });
 
+await check('department icons', async () => {
+  // Each department names its pictogram in the ontology; app.js draws it as inline SVG (no images, no API calls).
+  const js = await get('/assets/app.js');
+  const win = {};
+  new Function('window', 'document', js)(win, { addEventListener() {} });
+  const G = win.GAC;
+  assert(G && G.iconPath && G.DEPT_ICONS, 'app.js does not expose department icons');
+  const missing = deps.filter((d) => !d.icon || !G.DEPT_ICONS[d.icon]).map((d) => d.id);
+  assert(!missing.length, `departments without a drawn icon: ${missing}`);
+  for (const [k, d] of Object.entries(G.DEPT_ICONS)) assert(/^M[\d .,\-a-zA-Z]+$/.test(d) && !/NaN|undefined/.test(d), `bad path for ${k}`);
+  const home = await get('/assets/home.js');
+  assert(/deptIcon\(d\.icon/.test(home), 'home tiles do not show department icons');
+  assert(/megahead[^\n]*deptIcon\(d\.icon/.test(js), 'All categories menu does not show department icons');
+  return `${deps.length} departments with icons`;
+});
+
 await check('active filter chips', async () => {
   // Chips are built in the browser from the URL, so test the shipped code itself.
   const js = await get('/assets/app.js');

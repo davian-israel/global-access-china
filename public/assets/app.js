@@ -270,6 +270,47 @@
 
   function categoryUrl(id) { return '/shop.html?c=' + encodeURIComponent(id); }
 
+  /* Department pictograms: simple original line drawings on a 24x24 grid, keyed by the
+     `icon` property each department carries in the category ontology (taxonomy.ts).
+     Decorative only (the department name is always written next to them). */
+  function circ(cx, cy, r) { return 'M' + (cx - r) + ' ' + cy + 'a' + r + ' ' + r + ' 0 1 0 ' + 2 * r + ' 0a' + r + ' ' + r + ' 0 1 0 ' + -2 * r + ' 0'; }
+  var DEPT_ICONS = {
+    dress: 'M9 3h6M10 3 9 8h6l-1-5M9 8 5 21h14L15 8',
+    shirt: 'M8 3 3 6l2 4 3-1v12h8V9l3 1 2-4-5-3c-1 2-2 3-4 3S9 5 8 3z',
+    sock: 'M8 3h6v9l4 4a3 3 0 0 1-4 4l-6-6V3zM8 7h6',
+    shoe: 'M3 17V9l4 1 3 3 8 1a3 3 0 0 1 3 3v1H3zM3 20h18',
+    bag: 'M5 8h14l-1 13H6L5 8zM9 8V6a3 3 0 0 1 6 0v2',
+    watch: circ(12, 12, 5) + 'M9 8l1-5h4l1 5M9 16l1 5h4l1-5M12 10v2l1.5 1.5',
+    lipstick: 'M8 21h8v-9H8zM10 12V7l4-3v8',
+    phone: 'M9 2h6a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM11 18h2',
+    laptop: 'M5 5h14v10H5zM2 19h20',
+    blender: 'M8 3h8l-1 10H9L8 3zM7 13h10v8H7zM11 17h2',
+    house: 'M3 11l9-7 9 7M5 10v10h14V10M10 20v-5h4v5',
+    pot: 'M4 10h16v4a6 6 0 0 1-6 6h-4a6 6 0 0 1-6-6v-4zM2 10h20M9 7V4M15 7V4',
+    blocks: 'M4 14h7v7H4zM13 14h7v7h-7zM8.5 5h7v7h-7z',
+    ball: circ(12, 12, 9) + 'M12 7l4 3-1.5 5h-5L8 10z',
+    car: 'M3 16v-4l2-5h14l2 5v4H3zM3 12h18' + circ(7.5, 17, 2) + circ(16.5, 17, 2),
+    wrench: 'M14.5 4.5a4 4 0 0 0 5 5L10 19a2.1 2.1 0 0 1-3-3l9.5-9.5a4 4 0 0 1-2-2z',
+    sun: circ(12, 12, 4) + 'M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5 19 19M5 19l1.5-1.5M17.5 6.5 19 5',
+    sprout: 'M12 21v-9M12 12c0-4 3-7 8-7 0 5-3 7-8 7zM12 14c0-3-2-5-6-5 0 4 2 5 6 5z',
+    tractor: 'M4 14V8h6l2 6h7v3M10 8V5' + circ(7, 17, 3) + circ(18, 18, 2),
+    paw: circ(7, 9, 1.5) + circ(12, 6, 1.5) + circ(17, 9, 1.5) + 'M8 17c0-3 2-5 4-5s4 2 4 5-2 3-4 3-4 0-4-3z',
+    gift: 'M4 10h16v4H4zM5 14h14v7H5zM12 10v11M12 10c-2 0-4-1-4-3s3-2 4 3c1-5 4-5 4-3s-2 3-4 3',
+    tag: 'M3 3h8l10 10-8 8L3 11V3z' + circ(7.5, 7.5, 1.5)
+  };
+  function iconPath(key) { return DEPT_ICONS[key] || DEPT_ICONS.tag; }
+  function deptIcon(key, size) {
+    var NS = 'http://www.w3.org/2000/svg';
+    var svg = document.createElementNS(NS, 'svg');
+    var attrs = { viewBox: '0 0 24 24', width: size || 24, height: size || 24, fill: 'none', stroke: 'currentColor', 'stroke-width': 1.8,
+      'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true', focusable: 'false', class: 'dicon' };
+    Object.keys(attrs).forEach(function (k) { svg.setAttribute(k, attrs[k]); });
+    var path = document.createElementNS(NS, 'path');
+    path.setAttribute('d', iconPath(key));
+    svg.appendChild(path);
+    return svg;
+  }
+
   /** "All categories" menu plus a scrollable strip of departments, like AliExpress and Amazon. */
   function categoryBar() {
     var panel = h('div', { class: 'megamenu', id: 'megamenu', hidden: true, role: 'region', 'aria-label': 'All categories' });
@@ -287,7 +328,7 @@
       deps.forEach(function (d) {
         strip.appendChild(h('a', { href: categoryUrl(d.id), text: d.en }));
         panel.appendChild(h('div', { class: 'megacol' },
-          h('a', { class: 'megahead', href: categoryUrl(d.id), text: d.en }),
+          h('a', { class: 'megahead', href: categoryUrl(d.id) }, deptIcon(d.icon, 20), h('span', { text: d.en })),
           h('ul', null, d.children.map(function (c) { return h('li', null, h('a', { href: categoryUrl(c.id), text: c.en })); }))));
       });
     });
@@ -374,6 +415,6 @@
   };
 
   window.GAC = { h: h, api: api, activeFilters: activeFilters, listPrefs: listPrefs, money: money, qs: qs, cart: cart, config: config, productCard: productCard, showError: showError, categories: categories, excludedCategories: excludedCategories, categoryUrl: categoryUrl, thumb: thumb,
-    closestCategories: closestCategories, excludedFor: excludedFor, recentSearches: recent.read };
+    closestCategories: closestCategories, excludedFor: excludedFor, recentSearches: recent.read, deptIcon: deptIcon, iconPath: iconPath, DEPT_ICONS: DEPT_ICONS };
   document.addEventListener('DOMContentLoaded', function () { header(); footer(); });
 })();

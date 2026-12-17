@@ -8,7 +8,6 @@ Rules for every item: no extra Taobao API calls on page load unless cached (ever
 works on a phone first; accessible (labels, keyboard, contrast); no fake reviews, ratings or stock counts.
 
 ## Find
-- [ ] Department icons on tiles and in the menu (simple inline SVG, no copyrighted icons)
 - [ ] Search inside a department (keep `c` when searching from a category page)
 - [ ] Recently viewed products row on home and product pages (stored in the browser)
 - [ ] Phone header is tall (shipping bar + preview banner + logo + search take ~45% of an iPhone screen before products): make the bars dismissible or one line
@@ -16,6 +15,8 @@ works on a phone first; accessible (labels, keyboard, contrast); no fake reviews
 - [ ] "Shop the department" link above search results when the query matches a category (reuse closestCategories)
 - [ ] Phone results page: the department list and price form sit above the products, so shoppers scroll a full screen before the first result; collapse them into a "Filters" button/sheet on phones
 - [ ] Typo-tolerant search: when Taobao returns nothing, offer a one-tap search for the corrected spelling (needs a cached word list from the ontology labels)
+- [ ] Phone home page: 21 department tiles in two columns run about five screens; show the 8 featured ones first with a "See all departments" button
+- [ ] Department icons in the horizontal department strip and the results-page department list (icons now live in the ontology)
 - [ ] Price filter inputs are 40px tall and the sort select is 40px: raise to 44px touch targets on phones to match the filter chips
 
 ## Decide
@@ -39,6 +40,7 @@ works on a phone first; accessible (labels, keyboard, contrast); no fake reviews
 - [ ] FAQ page: shipping times, duties, returns, how buying from Taobao works
 
 ## Done
+- [x] 2026-12-17 Department icons on home tiles and in the All categories menu: each department names its pictogram (`icon`) in taxonomy.ts; app.js draws simple original inline SVG line icons (decorative, aria-hidden); two-column tiles on phones; no images or API calls
 - [x] 2026-12-16 Remember the last sort and price filter during the visit (sessionStorage): a new search or department that sets none keeps them, shown as removable chips with a "Kept from your last search" note; removing a chip forgets it; URL values always win; no extra API calls
 - [x] 2026-12-15 Active filter chips above results (subcategory, price range, non-default sort), each removable in one tap, plus "Clear all"; 44px touch targets; built from the URL, no API calls
 - [x] 2026-12-14 Zero-result help: "Did you mean" departments from the ontology (labels and altLabels, typo-tolerant: sneekers → Trainers), explains EXCLUDED categories (e.g. seeds, medicines), "Remove price filter" button, recent searches, featured departments (HOME_ROWS flagged `featured` in taxonomy.ts); no API calls

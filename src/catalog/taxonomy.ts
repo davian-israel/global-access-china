@@ -16,104 +16,106 @@ export interface CategoryConcept {
   hint?: string;
   /** SKOS altLabel: other English words shoppers type for this concept (search suggestions). */
   alt?: string[];
+  /** Pictogram key for a department (drawn as inline SVG by the storefront, see DEPT_ICONS in app.js). */
+  icon?: string;
 }
 
 type Sub = [id: string, en: string, zh: string, query?: string];
-type Dept = { id: string; en: string; zh: string; hint: string; subs: Sub[] };
+type Dept = { id: string; icon: string; en: string; zh: string; hint: string; subs: Sub[] };
 
 const DEPARTMENTS: Dept[] = [
-  { id: 'women', en: "Women's clothing", zh: '女装', hint: 'Dresses, tops, jeans, coats', subs: [
+  { id: 'women', icon: 'dress', en: "Women's clothing", zh: '女装', hint: 'Dresses, tops, jeans, coats', subs: [
     ['women-dresses', 'Dresses', '连衣裙'], ['women-tops', 'T-shirts and tops', 'T恤女'], ['women-blouses', 'Blouses and shirts', '衬衫女'],
     ['women-jeans', 'Jeans and trousers', '女裤 牛仔裤'], ['women-skirts', 'Skirts', '半身裙'], ['women-coats', 'Coats and jackets', '女外套'],
     ['women-knitwear', 'Knitwear', '毛衣女'], ['women-plus', 'Plus size', '大码女装'], ['women-sets', 'Matching sets', '女套装'],
   ] },
-  { id: 'men', en: "Men's clothing", zh: '男装', hint: 'T-shirts, shirts, jeans, jackets', subs: [
+  { id: 'men', icon: 'shirt', en: "Men's clothing", zh: '男装', hint: 'T-shirts, shirts, jeans, jackets', subs: [
     ['men-tshirts', 'T-shirts', '男T恤'], ['men-shirts', 'Shirts', '男衬衫'], ['men-jeans', 'Jeans and trousers', '男裤 牛仔裤'],
     ['men-jackets', 'Jackets and coats', '男外套'], ['men-hoodies', 'Hoodies and sweatshirts', '男卫衣'], ['men-suits', 'Suits and blazers', '男西装'],
     ['men-tracksuits', 'Tracksuits', '男运动套装'], ['men-shorts', 'Shorts', '男短裤'],
   ] },
-  { id: 'underwear', en: 'Underwear and nightwear', zh: '内衣', hint: 'Bras, pyjamas, socks', subs: [
+  { id: 'underwear', icon: 'sock', en: 'Underwear and nightwear', zh: '内衣', hint: 'Bras, pyjamas, socks', subs: [
     ['underwear-bras', 'Bras', '文胸'], ['underwear-women', "Women's underwear", '女士内裤'], ['underwear-men', "Men's underwear", '男士内裤'],
     ['underwear-pyjamas', 'Pyjamas and nightwear', '睡衣'], ['underwear-socks', 'Socks and tights', '袜子'], ['underwear-shapewear', 'Shapewear', '塑身衣'],
   ] },
-  { id: 'shoes', en: 'Shoes', zh: '鞋靴', hint: 'Trainers, heels, sandals, boots', subs: [
+  { id: 'shoes', icon: 'shoe', en: 'Shoes', zh: '鞋靴', hint: 'Trainers, heels, sandals, boots', subs: [
     ['shoes-women', "Women's shoes", '女鞋'], ['shoes-men', "Men's shoes", '男鞋'], ['shoes-trainers', 'Trainers', '运动鞋'],
     ['shoes-heels', 'Heels', '高跟鞋'], ['shoes-sandals', 'Sandals', '凉鞋'], ['shoes-boots', 'Boots', '靴子'], ['shoes-slippers', 'Slippers and slides', '拖鞋'],
   ] },
-  { id: 'bags', en: 'Bags and luggage', zh: '箱包', hint: 'Handbags, backpacks, suitcases', subs: [
+  { id: 'bags', icon: 'bag', en: 'Bags and luggage', zh: '箱包', hint: 'Handbags, backpacks, suitcases', subs: [
     ['bags-handbags', 'Handbags', '女包'], ['bags-backpacks', 'Backpacks', '双肩包'], ['bags-crossbody', 'Crossbody bags', '斜挎包'],
     ['bags-wallets', 'Wallets and purses', '钱包'], ['bags-luggage', 'Suitcases', '行李箱'], ['bags-men', "Men's bags", '男包'],
   ] },
-  { id: 'accessories', en: 'Jewellery, watches and accessories', zh: '配饰', hint: 'Jewellery, watches, sunglasses', subs: [
+  { id: 'accessories', icon: 'watch', en: 'Jewellery, watches and accessories', zh: '配饰', hint: 'Jewellery, watches, sunglasses', subs: [
     ['acc-jewellery', 'Jewellery', '饰品 项链 耳环'], ['acc-watches', 'Watches', '手表'], ['acc-sunglasses', 'Sunglasses', '太阳镜'],
     ['acc-hats', 'Hats and caps', '帽子'], ['acc-belts', 'Belts', '皮带'], ['acc-hair', 'Hair accessories', '发饰'], ['acc-scarves', 'Scarves', '围巾'],
   ] },
-  { id: 'beauty', en: 'Beauty, hair and wigs', zh: '美妆个护', hint: 'Wigs, makeup, skincare', subs: [
+  { id: 'beauty', icon: 'lipstick', en: 'Beauty, hair and wigs', zh: '美妆个护', hint: 'Wigs, makeup, skincare', subs: [
     ['beauty-wigs-human', 'Human hair wigs', '真人发假发'], ['beauty-wigs-lace', 'Lace front wigs', '蕾丝假发'], ['beauty-hair-bundles', 'Hair bundles and weaves', '真人发 发帘'],
     ['beauty-wigs-synthetic', 'Synthetic wigs', '化纤假发'], ['beauty-braiding', 'Braiding hair', '编发 辫子 接发'], ['beauty-makeup', 'Makeup', '彩妆'],
     ['beauty-skincare', 'Skincare', '护肤品'], ['beauty-tools', 'Beauty tools', '化妆刷 美容工具'], ['beauty-nails', 'Nails', '美甲'], ['beauty-haircare', 'Hair care and styling', '卷发棒 直发器'],
   ] },
-  { id: 'phones', en: 'Phones and accessories', zh: '手机数码', hint: 'Cases, chargers, earbuds', subs: [
+  { id: 'phones', icon: 'phone', en: 'Phones and accessories', zh: '手机数码', hint: 'Cases, chargers, earbuds', subs: [
     ['phones-cases', 'Phone cases', '手机壳'], ['phones-chargers', 'Chargers and cables', '充电器 数据线'], ['phones-earbuds', 'Earbuds and headphones', '蓝牙耳机'],
     ['phones-powerbanks', 'Power banks', '充电宝'], ['phones-smartwatches', 'Smartwatches and rings', '智能手表'], ['phones-speakers', 'Speakers', '蓝牙音箱'],
     ['phones-holders', 'Holders and tripods', '手机支架 三脚架'], ['phones-protectors', 'Screen protectors', '钢化膜'],
   ] },
-  { id: 'computers', en: 'Computers and office', zh: '电脑办公', hint: 'Keyboards, storage, stationery', subs: [
+  { id: 'computers', icon: 'laptop', en: 'Computers and office', zh: '电脑办公', hint: 'Keyboards, storage, stationery', subs: [
     ['comp-keyboards', 'Keyboards and mice', '键盘鼠标'], ['comp-laptop-acc', 'Laptop accessories', '笔记本配件 电脑包'], ['comp-storage', 'USB drives and storage', 'U盘 移动硬盘'],
     ['comp-networking', 'Wi-Fi and networking', '路由器'], ['comp-projectors', 'Projectors', '投影仪'], ['comp-stationery', 'Stationery', '文具'], ['comp-office', 'Office supplies', '办公用品'],
   ] },
-  { id: 'appliances', en: 'Home appliances', zh: '家电', hint: 'Blenders, fans, air fryers', subs: [
+  { id: 'appliances', icon: 'blender', en: 'Home appliances', zh: '家电', hint: 'Blenders, fans, air fryers', subs: [
     ['app-kitchen', 'Kitchen appliances', '厨房小家电'], ['app-blenders', 'Blenders and juicers', '榨汁机'], ['app-airfryers', 'Air fryers', '空气炸锅'],
     ['app-fans', 'Fans', '风扇'], ['app-irons', 'Irons and steamers', '挂烫机 电熨斗'], ['app-hairdryers', 'Hair dryers', '吹风机'],
     ['app-cleaning', 'Vacuums and cleaning', '吸尘器'], ['app-personal', 'Shavers and personal care', '剃须刀'],
   ] },
-  { id: 'home', en: 'Home and living', zh: '家居家纺', hint: 'Bedding, storage, decor', subs: [
+  { id: 'home', icon: 'house', en: 'Home and living', zh: '家居家纺', hint: 'Bedding, storage, decor', subs: [
     ['home-bedding', 'Bedding', '床上用品'], ['home-curtains', 'Curtains', '窗帘'], ['home-storage', 'Storage and organisers', '收纳'],
     ['home-decor', 'Home decor', '家居饰品 摆件'], ['home-lighting', 'Lighting', '灯具 LED灯'], ['home-rugs', 'Rugs and mats', '地毯 地垫'],
     ['home-bathroom', 'Bathroom', '浴室用品'], ['home-cleaning', 'Cleaning supplies', '清洁用品'],
   ] },
-  { id: 'kitchen', en: 'Kitchen and dining', zh: '厨房餐饮', hint: 'Cookware, tableware, cups', subs: [
+  { id: 'kitchen', icon: 'pot', en: 'Kitchen and dining', zh: '厨房餐饮', hint: 'Cookware, tableware, cups', subs: [
     ['kitchen-cookware', 'Pots and pans', '锅具'], ['kitchen-tableware', 'Plates and bowls', '餐具'], ['kitchen-tools', 'Kitchen tools', '厨房用品'],
     ['kitchen-cups', 'Cups and bottles', '水杯 保温杯'], ['kitchen-storage', 'Food storage', '保鲜盒'], ['kitchen-baking', 'Baking', '烘焙工具'],
   ] },
-  { id: 'baby', en: 'Baby, kids and toys', zh: '母婴玩具', hint: 'Baby clothes, toys, school bags', subs: [
+  { id: 'baby', icon: 'blocks', en: 'Baby, kids and toys', zh: '母婴玩具', hint: 'Baby clothes, toys, school bags', subs: [
     ['baby-clothes', 'Baby clothes', '婴儿衣服'], ['baby-kids-clothes', "Children's clothing", '童装'], ['baby-toys', 'Toys', '玩具'],
     ['baby-care', 'Baby care', '婴儿用品'], ['baby-feeding', 'Feeding', '奶瓶 婴儿餐具'], ['baby-school', 'School bags and supplies', '书包 文具'], ['baby-maternity', 'Maternity', '孕妇装'],
   ] },
-  { id: 'sports', en: 'Sports and outdoors', zh: '运动户外', hint: 'Fitness, football, camping', subs: [
+  { id: 'sports', icon: 'ball', en: 'Sports and outdoors', zh: '运动户外', hint: 'Fitness, football, camping', subs: [
     ['sports-fitness', 'Fitness equipment', '健身器材'], ['sports-yoga', 'Yoga', '瑜伽'], ['sports-football', 'Football', '足球'],
     ['sports-cycling', 'Cycling', '骑行装备'], ['sports-camping', 'Camping', '露营装备'], ['sports-swimming', 'Swimwear', '泳衣'], ['sports-wear', 'Sportswear', '运动服'],
   ] },
-  { id: 'auto', en: 'Car and motorbike', zh: '汽车用品', hint: 'Car accessories, motorbike parts', subs: [
+  { id: 'auto', icon: 'car', en: 'Car and motorbike', zh: '汽车用品', hint: 'Car accessories, motorbike parts', subs: [
     ['auto-accessories', 'Car accessories', '汽车用品'], ['auto-electronics', 'Car electronics', '车载 行车记录仪'], ['auto-seat', 'Seat covers and mats', '汽车座套 脚垫'],
     ['auto-care', 'Car care', '洗车用品'], ['auto-motorbike', 'Motorbike accessories', '摩托车配件'], ['auto-lights', 'Car lights', '汽车灯'],
   ] },
-  { id: 'tools', en: 'Tools, DIY and solar', zh: '五金工具', hint: 'Power tools, solar lights', subs: [
+  { id: 'tools', icon: 'wrench', en: 'Tools, DIY and solar', zh: '五金工具', hint: 'Power tools, solar lights', subs: [
     ['tools-power', 'Power tools', '电动工具'], ['tools-hand', 'Hand tools', '手动工具'], ['tools-electrical', 'Electrical', '电工电料'],
     ['tools-plumbing', 'Bathroom and plumbing fittings', '卫浴五金'], ['tools-security', 'Security cameras', '监控摄像头'],
   ] },
-  { id: 'solar', en: 'Solar and power', zh: '太阳能光伏', hint: 'Panels, inverters, batteries, solar lights', subs: [
+  { id: 'solar', icon: 'sun', en: 'Solar and power', zh: '太阳能光伏', hint: 'Panels, inverters, batteries, solar lights', subs: [
     ['solar-panels', 'Solar panels', '太阳能板 光伏板'], ['solar-inverters', 'Inverters', '逆变器 光伏逆变器'], ['solar-batteries', 'Lithium batteries', '锂电池 储能电池'],
     ['solar-kits', 'Complete home solar kits', '太阳能发电系统 家用'], ['solar-power-stations', 'Portable power stations', '户外移动电源 储能电源'], ['solar-controllers', 'Charge controllers', '太阳能控制器 MPPT'],
     ['solar-lights', 'Solar lights', '太阳能灯 路灯'], ['solar-pumps', 'Solar water pumps', '太阳能水泵'], ['solar-fans', 'Solar fans and fridges', '太阳能风扇 太阳能冰箱'],
     ['solar-cables', 'Cables, MC4 and mounting', '光伏线 MC4 支架'],
   ] },
-  { id: 'agri', en: 'Agricultural supplies', zh: '农资园艺', hint: 'Irrigation, poultry, greenhouse, aquaculture', subs: [
+  { id: 'agri', icon: 'sprout', en: 'Agricultural supplies', zh: '农资园艺', hint: 'Irrigation, poultry, greenhouse, aquaculture', subs: [
     ['agri-irrigation', 'Irrigation and drip systems', '滴灌 灌溉设备'], ['agri-sprayers', 'Knapsack sprayers', '喷雾器 背负式'], ['agri-greenhouse', 'Greenhouse film and shade nets', '大棚膜 遮阳网'],
     ['agri-poultry', 'Poultry equipment', '养鸡设备 饮水器 料槽'], ['agri-incubators', 'Egg incubators', '孵化器 孵蛋器'], ['agri-aquaculture', 'Fish farming and aerators', '增氧机 鱼塘设备'],
     ['agri-livestock', 'Livestock equipment', '养殖设备 畜牧'], ['agri-beekeeping', 'Beekeeping', '养蜂工具'], ['agri-garden-tools', 'Farm and garden hand tools', '农具 园艺工具'],
     ['agri-fencing', 'Fencing and netting', '围栏网 防鸟网'],
   ] },
-  { id: 'farm-machinery', en: 'Farm machinery', zh: '农业机械', hint: 'Tillers, pumps, mills, threshers', subs: [
+  { id: 'farm-machinery', icon: 'tractor', en: 'Farm machinery', zh: '农业机械', hint: 'Tillers, pumps, mills, threshers', subs: [
     ['mach-tillers', 'Tillers and cultivators', '微耕机'], ['mach-water-pumps', 'Water pumps', '抽水泵 农用水泵'], ['mach-brush-cutters', 'Brush cutters and mowers', '割草机 打草机'],
     ['mach-threshers', 'Maize shellers and threshers', '玉米脱粒机 脱粒机'], ['mach-mills', 'Grain and feed mills', '粉碎机 饲料粉碎机'], ['mach-rice', 'Rice mills and hullers', '碾米机'],
     ['mach-oil-press', 'Oil presses', '榨油机'], ['mach-cassava', 'Cassava and food processing', '木薯加工机 切片机'], ['mach-power-sprayers', 'Motorised sprayers', '打药机 动力喷雾机'],
     ['mach-tractor-parts', 'Small tractors and parts', '小型拖拉机 配件'], ['mach-generators', 'Generators and engines', '发电机 柴油机'],
   ] },
-  { id: 'pets', en: 'Pet supplies', zh: '宠物用品', hint: 'Dog and cat supplies', subs: [
+  { id: 'pets', icon: 'paw', en: 'Pet supplies', zh: '宠物用品', hint: 'Dog and cat supplies', subs: [
     ['pets-dog', 'Dog supplies', '狗用品'], ['pets-cat', 'Cat supplies', '猫用品'], ['pets-beds', 'Pet beds', '宠物窝'], ['pets-aquarium', 'Aquarium', '水族用品'],
   ] },
-  { id: 'gifts', en: 'Party, crafts and gifts', zh: '节庆礼品', hint: 'Party supplies, gifts', subs: [
+  { id: 'gifts', icon: 'gift', en: 'Party, crafts and gifts', zh: '节庆礼品', hint: 'Party supplies, gifts', subs: [
     ['gifts-party', 'Party supplies', '派对用品'], ['gifts-crafts', 'Crafts and sewing', 'DIY手工'], ['gifts-gifts', 'Gifts', '礼品'],
     ['gifts-christmas', 'Christmas', '圣诞装饰'], ['gifts-wedding', 'Wedding', '婚庆用品'],
   ] },
@@ -164,7 +166,7 @@ export const EXCLUDED = [
 ];
 
 export const CATEGORIES: CategoryConcept[] = DEPARTMENTS.flatMap((d) => [
-  { id: d.id, en: d.en, zh: d.zh, broader: null, query: d.zh, hint: d.hint, alt: ALT_LABELS[d.id] },
+  { id: d.id, en: d.en, zh: d.zh, broader: null, query: d.zh, hint: d.hint, alt: ALT_LABELS[d.id], icon: d.icon },
   ...d.subs.map(([id, en, zh, query]) => ({ id, en, zh, broader: d.id, query: query ?? zh, alt: ALT_LABELS[id] })),
 ]);
 
@@ -185,6 +187,7 @@ export function tree() {
     en: d.en,
     zh: d.zh,
     hint: d.hint,
+    icon: d.icon,
     alt: d.alt,
     featured: HOME_ROWS.includes(d.id) || undefined,
     children: narrower(d.id).map((c) => ({ id: c.id, en: c.en, zh: c.zh, alt: c.alt, featured: HOME_ROWS.includes(c.id) || undefined })),

@@ -17,7 +17,7 @@
     G.categories().then(function (deps) {
       tiles.textContent = '';
       deps.forEach(function (d) {
-        tiles.appendChild(h('a', { class: 'tile', href: G.categoryUrl(d.id) }, h('strong', { text: d.en }), h('span', { class: 'small muted', text: d.hint || '' })));
+        tiles.appendChild(h('a', { class: 'tile', href: G.categoryUrl(d.id) }, h('span', { class: 'tile-icon' }, G.deptIcon(d.icon, 26)), h('strong', { text: d.en }), h('span', { class: 'small muted', text: d.hint || '' })));
       });
     });
 
