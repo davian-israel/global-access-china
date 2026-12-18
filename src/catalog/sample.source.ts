@@ -106,6 +106,7 @@ export class SampleSource implements ProductSource {
     const words = q.split(/\s+/).filter(Boolean);
     let hits = SAMPLES.filter((s) => {
       if (opts.categoryId) return inCategory(s.sourceId, opts.categoryId);
+      if (opts.withinCategoryId && !inCategory(s.sourceId, opts.withinCategoryId)) return false;
       const hay = `${s.titleEn} ${s.titleZh} ${s.category} ${category(SAMPLE_CATEGORY[s.sourceId] ?? '')?.en ?? ''}`.toLowerCase();
       return !words.length || words.some((w) => hay.includes(w));
     });

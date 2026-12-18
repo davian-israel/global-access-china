@@ -203,8 +203,9 @@
   function searchForm(input) {
     var list = h('ul', { class: 'suggest', id: 'q-suggest', role: 'listbox', 'aria-label': 'Search suggestions', hidden: true });
     var status = h('span', { class: 'sr', role: 'status', 'aria-live': 'polite' });
+    var scope = searchScope(input);
     var form = h('form', { class: 'search', action: '/shop.html', method: 'get', role: 'search' },
-      h('label', { class: 'sr', for: 'q', text: 'Search products' }), input, h('button', { type: 'submit', text: 'Search' }), list, status);
+      h('label', { class: 'sr', for: 'q', text: 'Search products' }), scope, input, h('button', { type: 'submit', text: 'Search' }), list, status);
     input.setAttribute('role', 'combobox');
     input.setAttribute('aria-autocomplete', 'list');
     input.setAttribute('aria-expanded', 'false');
@@ -256,8 +257,45 @@
         e.stopPropagation(); close();
       }
     });
-    form.addEventListener('submit', function () { recent.add(input.value); });
+    form.addEventListener('submit', function () {
+      recent.add(input.value);
+      if (!scope.value) scope.removeAttribute('name'); // "All departments": keep the URL clean
+    });
     return form;
+  }
+
+  /* On a department page (or a search inside one) the header search stays inside that
+     department by default, like Amazon's search box; "All departments" is one tap away.
+     Built from the ontology already loaded for the menu: no extra API calls. */
+  function scopeOptions(id, deps) {
+    var out = [{ value: '', text: 'All departments' }];
+    deps.forEach(function (d) {
+      var sub = d.children.filter(function (c) { return c.id === id; })[0];
+      if (d.id === id || sub) out.push({ value: d.id, text: d.en });
+      if (sub) out.push({ value: sub.id, text: sub.en });
+    });
+    return out.length > 1 ? out : [];
+  }
+  function searchScope(input) {
+    var sel = h('select', { class: 'scope', name: 'c', 'aria-label': 'Search in', hidden: true });
+    var id = /\/shop\.html$/.test(location.pathname) ? qs('c') : '';
+    if (!id) return sel;
+    var hint = input.placeholder;
+    function sync() {
+      var o = sel.options[sel.selectedIndex];
+      input.placeholder = sel.value && o ? 'Search in ' + o.text : hint;
+    }
+    categories().then(function (deps) {
+      var opts = scopeOptions(id, deps);
+      if (!opts.length) return;
+      opts.forEach(function (o) { sel.appendChild(h('option', { value: o.value, text: o.text })); });
+      sel.value = id;
+      sel.hidden = false;
+      sel.parentNode && sel.parentNode.classList.add('scoped');
+      sync();
+    });
+    sel.addEventListener('change', sync);
+    return sel;
   }
 
   var ontologyPromise = null;
@@ -382,13 +420,14 @@
   var SORT_LABELS = { relevance: 'Best match', best: 'Best sellers', price_asc: 'Price: low to high', price_desc: 'Price: high to low' };
   function activeFilters(p, cat) {
     var out = [];
-    if (cat && cat.parent) out.push({ key: 'c', label: cat.en, remove: { c: cat.parent.id } });
+    if (cat && p.q) out.push({ key: 'c', label: 'In ' + cat.en, remove: { c: '' } }); // search inside a department
+    else if (cat && cat.parent) out.push({ key: 'c', label: cat.en, remove: { c: cat.parent.id } });
     var min = Number(p.min) > 0 ? Number(p.min) : 0, max = Number(p.max) > 0 ? Number(p.max) : 0;
     if (min || max) {
       var whole = function (n) { return '$' + (n % 1 ? n.toFixed(2) : n); };
       out.push({ key: 'price', label: min && max ? whole(min) + ' – ' + whole(max) : min ? 'Over ' + whole(min) : 'Under ' + whole(max), remove: { min: '', max: '' } });
     }
-    var dflt = p.c ? 'best' : 'relevance';
+    var dflt = p.c && !p.q ? 'best' : 'relevance';
     if (p.sort && p.sort !== dflt && SORT_LABELS[p.sort]) out.push({ key: 'sort', label: SORT_LABELS[p.sort], remove: { sort: '' } });
     return out;
   }
@@ -414,7 +453,7 @@
     }
   };
 
-  window.GAC = { h: h, api: api, activeFilters: activeFilters, listPrefs: listPrefs, money: money, qs: qs, cart: cart, config: config, productCard: productCard, showError: showError, categories: categories, excludedCategories: excludedCategories, categoryUrl: categoryUrl, thumb: thumb,
+  window.GAC = { h: h, api: api, activeFilters: activeFilters, scopeOptions: scopeOptions, listPrefs: listPrefs, money: money, qs: qs, cart: cart, config: config, productCard: productCard, showError: showError, categories: categories, excludedCategories: excludedCategories, categoryUrl: categoryUrl, thumb: thumb,
     closestCategories: closestCategories, excludedFor: excludedFor, recentSearches: recent.read, deptIcon: deptIcon, iconPath: iconPath, DEPT_ICONS: DEPT_ICONS };
   document.addEventListener('DOMContentLoaded', function () { header(); footer(); });
 })();

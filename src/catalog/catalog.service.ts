@@ -2,7 +2,7 @@ import { BadRequestException, Inject, Injectable, Logger, NotFoundException } fr
 import { ConfigService } from '@nestjs/config';
 import { DbService } from '../db/db.service';
 import { PRODUCT_SOURCE, ProductSource, SearchSort, SourceItem } from './product-source.interface';
-import { category, narrower, HOME_ROWS } from './taxonomy';
+import { category, narrower, scopedQuery, HOME_ROWS } from './taxonomy';
 
 export interface ListFilters {
   sort?: string;
@@ -65,12 +65,29 @@ export class CatalogService {
     return usd && usd > 0 ? (usd * this.pricing.cnyPerUsd) / this.pricing.markup : undefined;
   }
 
-  async search(queryEn: string, page = 1, f: ListFilters = {}) {
+  /** Search Taobao, optionally inside one department or subcategory of the ontology (`withinId`).
+   *  Still one (cached) Taobao call: the concept's Chinese label narrows the query. */
+  async search(queryEn: string, page = 1, f: ListFilters = {}, withinId?: string) {
     const q = (queryEn ?? '').slice(0, 120);
     if (!q.trim()) throw new BadRequestException('Type something to search for.');
-    const queryZh = this.isSample ? q : await this.tr.toChinese(q);
-    const res = await this.list(queryZh, page, f, {});
-    return { ...res, query: q, queryZh };
+    const within = withinId ? category(withinId) : undefined;
+    const translated = this.isSample ? q : await this.tr.toChinese(q);
+    const queryZh = within && !this.isSample ? scopedQuery(within, translated) : translated;
+    const res = await this.list(queryZh, page, f, { withinCategoryId: within?.id });
+    const parent = within?.broader ? category(within.broader) : null;
+    return {
+      ...res,
+      query: q,
+      queryZh,
+      within: within
+        ? {
+            id: within.id,
+            en: within.en,
+            parent: parent ? { id: parent.id, en: parent.en } : null,
+            subcategories: narrower(within.broader ?? within.id).map((x) => ({ id: x.id, en: x.en })),
+          }
+        : null,
+    };
   }
 
   /** Browse a category from the ontology: its Chinese query goes straight to Taobao, no translation needed. */
@@ -102,9 +119,9 @@ export class CatalogService {
     return rows;
   }
 
-  private async list(queryZh: string, page: number, f: ListFilters, extra: { categoryId?: string }) {
+  private async list(queryZh: string, page: number, f: ListFilters, extra: { categoryId?: string; withinCategoryId?: string }) {
     const sort: SearchSort = (['relevance', 'best', 'price_asc', 'price_desc'] as const).includes(f.sort as any) ? (f.sort as SearchSort) : 'relevance';
-    const opts = { sort, minCny: this.toCny(f.minUsd), maxCny: this.toCny(f.maxUsd), categoryId: extra.categoryId };
+    const opts = { sort, minCny: this.toCny(f.minUsd), maxCny: this.toCny(f.maxUsd), categoryId: extra.categoryId, withinCategoryId: extra.withinCategoryId };
     // Live searches are cached: every Taobao call is billed, and popular searches repeat.
     const cacheKey = [queryZh.toLowerCase().trim(), page, sort, Math.round(opts.minCny ?? 0), Math.round(opts.maxCny ?? 0)].join('|');
     if (!this.isSample) {

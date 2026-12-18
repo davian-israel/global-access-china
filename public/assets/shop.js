@@ -28,7 +28,8 @@
     var sortSel = document.getElementById('sort');
     document.getElementById('min').value = p.min;
     document.getElementById('max').value = p.max;
-    sortSel.value = p.sort || (p.c ? 'best' : 'relevance');
+    var browsing = !!(p.c && !p.q); // a department page; with q too it is a search inside that department
+    sortSel.value = p.sort || (browsing ? 'best' : 'relevance');
     sortSel.addEventListener('change', function () { go({ sort: sortSel.value, page: 1 }); });
     document.getElementById('price-form').addEventListener('submit', function (e) {
       e.preventDefault();
@@ -45,18 +46,22 @@
     }
 
     var qs = '?page=' + p.page + (p.sort ? '&sort=' + p.sort : '') + (p.min ? '&min=' + encodeURIComponent(p.min) : '') + (p.max ? '&max=' + encodeURIComponent(p.max) : '');
-    var url = p.c ? '/catalog/browse/' + encodeURIComponent(p.c) + qs : '/catalog/search' + qs + '&q=' + encodeURIComponent(p.q);
-    out.appendChild(h('p', { class: 'muted', text: p.c ? 'Loading products…' : 'Searching Taobao…' }));
+    var url = browsing ? '/catalog/browse/' + encodeURIComponent(p.c) + qs
+      : '/catalog/search' + qs + '&q=' + encodeURIComponent(p.q) + (p.c ? '&c=' + encodeURIComponent(p.c) : '');
+    out.appendChild(h('p', { class: 'muted', text: browsing ? 'Loading products…' : 'Searching Taobao…' }));
     G.api(url).then(function (r) {
-      var title = p.c ? r.category.en : 'Results for “' + p.q + '”';
-      document.title = (p.c ? r.category.en : p.q) + ' · Global-AccessChina';
+      var within = browsing ? null : r.within;
+      var title = browsing ? r.category.en : 'Results for “' + p.q + '”' + (within ? ' in ' + within.en : '');
+      document.title = (browsing ? r.category.en : p.q + (within ? ' in ' + within.en : '')) + ' · Global-AccessChina';
       document.getElementById('results-title').textContent = title;
       document.getElementById('results-count').textContent = r.items.length
         ? (r.total && r.total > r.items.length ? r.total.toLocaleString() + ' products' : r.items.length + ' products on this page') + (r.sample ? ' (sample catalogue)' : '')
         : '';
-      crumbs(p, r);
-      filterChips(p, r);
-      if (p.c) sideCategory(r); else sideDepartments(null);
+      crumbs(p, browsing ? r.category : within, browsing);
+      filterChips(p, browsing ? r.category : within);
+      if (browsing) sideCategory(r.category, r.subcategories, G.categoryUrl);
+      else if (within) sideCategory(within, within.subcategories, function (id) { return href(Object.assign({}, p, { c: id, page: 1 })); }, href(Object.assign({}, p, { c: '', page: 1 })));
+      else sideDepartments(null);
       out.textContent = '';
       if (!r.items.length) out.appendChild(noResults(p, r));
       r.items.forEach(function (it) { out.appendChild(G.productCard(it)); });
@@ -70,6 +75,10 @@
     var box = h('div', { class: 'panel stack noresults', style: 'grid-column:1/-1' },
       h('h2', { text: p.q ? 'No products found for “' + p.q + '”' : 'No products found here yet' }),
       h('p', { class: 'muted', text: r.sample ? 'The preview catalogue is small. Live Taobao products appear once the store is connected.' : 'Try fewer or different words, or one of the suggestions below.' }));
+    if (p.q && p.c) {
+      box.appendChild(h('div', null, h('button', { type: 'button', class: 'btn', text: 'Search all departments for “' + p.q + '”',
+        onclick: function () { go({ c: '', page: 1 }); } })));
+    }
     if (p.min || p.max) {
       box.appendChild(h('div', null, h('button', { type: 'button', class: 'btn ghost', text: 'Remove price filter',
         onclick: function () { go({ min: '', max: '', page: 1 }); } })));
@@ -99,9 +108,9 @@
 
   /* Removable chips for the filters in use, so a shopper on a phone sees and undoes them
      without scrolling back to the filter panel. Pure URL changes: no extra API calls. */
-  function filterChips(p, r) {
+  function filterChips(p, cat) {
     var el = document.getElementById('active-filters');
-    var list = G.activeFilters(p, p.c ? r.category : null);
+    var list = G.activeFilters(p, cat || null);
     el.textContent = '';
     el.hidden = !list.length;
     if (!list.length) return;
@@ -127,27 +136,31 @@
       })));
   }
 
-  function crumbs(p, r) {
+  function crumbs(p, cat, browsing) {
     var c = document.getElementById('crumbs');
     c.appendChild(h('a', { href: '/', text: 'Home' }));
-    if (p.c) {
-      if (r.category.parent) { c.appendChild(h('span', { 'aria-hidden': 'true', text: '/' })); c.appendChild(h('a', { href: G.categoryUrl(r.category.parent.id), text: r.category.parent.en })); }
+    if (cat) {
+      if (cat.parent) { c.appendChild(h('span', { 'aria-hidden': 'true', text: '/' })); c.appendChild(h('a', { href: G.categoryUrl(cat.parent.id), text: cat.parent.en })); }
       c.appendChild(h('span', { 'aria-hidden': 'true', text: '/' }));
-      c.appendChild(h('span', { text: r.category.en }));
-    } else {
+      c.appendChild(browsing ? h('span', { text: cat.en }) : h('a', { href: G.categoryUrl(cat.id), text: cat.en }));
+    }
+    if (!browsing) {
       c.appendChild(h('span', { 'aria-hidden': 'true', text: '/' }));
       c.appendChild(h('span', { text: 'Search' }));
     }
   }
 
-  function sideCategory(r) {
+  /* Department and its subcategories. link(id) builds each href: a plain department page, or,
+     when searching inside a department, the same search in that subcategory. */
+  function sideCategory(cat, subs, link, allHref) {
     var list = document.getElementById('cat-list');
-    document.getElementById('cat-title').textContent = r.category.parent ? r.category.parent.en : r.category.en;
+    document.getElementById('cat-title').textContent = cat.parent ? cat.parent.en : cat.en;
     list.textContent = '';
-    var parentId = r.category.parent ? r.category.parent.id : r.category.id;
-    list.appendChild(h('li', null, h('a', { href: G.categoryUrl(parentId), 'aria-current': parentId === r.category.id ? 'page' : null, text: 'All ' + (r.category.parent ? r.category.parent.en : r.category.en).toLowerCase() })));
-    r.subcategories.forEach(function (s) {
-      list.appendChild(h('li', null, h('a', { href: G.categoryUrl(s.id), 'aria-current': s.id === r.category.id ? 'page' : null, text: s.en })));
+    if (allHref) list.appendChild(h('li', null, h('a', { href: allHref, text: 'All departments' })));
+    var parentId = cat.parent ? cat.parent.id : cat.id;
+    list.appendChild(h('li', null, h('a', { href: link(parentId), 'aria-current': parentId === cat.id ? 'page' : null, text: 'All ' + (cat.parent ? cat.parent.en : cat.en).toLowerCase() })));
+    (subs || []).forEach(function (s) {
+      list.appendChild(h('li', null, h('a', { href: link(s.id), 'aria-current': s.id === cat.id ? 'page' : null, text: s.en })));
     });
   }
 

@@ -19,6 +19,10 @@ form.search .suggest li{display:flex;align-items:center;gap:10px;min-height:44px
 form.search .suggest li[aria-selected="true"],form.search .suggest li:hover{background:var(--green-soft)}
 form.search .suggest .ico{width:20px;text-align:center;color:#667085;flex:none}
 form.search .suggest .lbl{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+form.search select.scope{flex:0 1 auto;max-width:42%;height:46px;padding:0 6px 0 10px;border:1.5px solid var(--green);border-right:none;border-radius:10px 0 0 10px;background:#f2f4f7;color:#101828;font:inherit;font-size:14px;text-overflow:ellipsis;cursor:pointer}
+form.search select.scope[hidden]{display:none}
+form.search select.scope:focus-visible{outline:3px solid var(--sun);outline-offset:-3px}
+form.search.scoped input{border-radius:0;border-left:1px solid var(--line)}
 form.search button{height:46px;padding:0 18px;border:none;border-radius:0 10px 10px 0;background:var(--green);color:#fff;font:inherit;font-weight:600;cursor:pointer}
 .cartlink{height:44px;padding:0 14px;display:flex;align-items:center;gap:8px;text-decoration:none;color:#fff;background:var(--ink);border-radius:10px;font-size:14px;font-weight:600}
 .cartlink:hover{color:#fff;background:#000}

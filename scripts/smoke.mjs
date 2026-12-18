@@ -139,6 +139,37 @@ await check('remembered sort and price', async () => {
   return 'kept across searches, cleared when removed, URL wins';
 });
 
+await check('search inside a department', async () => {
+  // The header scope and the "In Shoes" chip are built in the browser from the ontology: test the shipped code.
+  const js = await get('/assets/app.js');
+  const win = {};
+  new Function('window', 'document', js)(win, { addEventListener() {} });
+  const G = win.GAC;
+  assert(G && G.scopeOptions, 'app.js does not expose scopeOptions');
+  const opts = G.scopeOptions('shoes-trainers', deps).map((o) => o.value);
+  assert(opts.join() === ',shoes,shoes-trainers', `scope options for a subcategory were ${opts}`);
+  assert(G.scopeOptions('shoes', deps).map((o) => o.value).join() === ',shoes', 'scope options for a department wrong');
+  assert(!G.scopeOptions('nope', deps).length, 'unknown department offered as a scope');
+  const chip = G.activeFilters({ q: 'boots', c: 'shoes', sort: '', min: '', max: '' }, { id: 'shoes', en: 'Shoes', parent: null });
+  assert(chip.length === 1 && chip[0].label === 'In Shoes' && chip[0].remove.c === '', `search-within chip ${JSON.stringify(chip)}`);
+  const shop = await get('/assets/shop.js');
+  assert(/'&c='/.test(shop) && /Search all departments for/.test(shop), 'listing page does not search inside a department');
+  if (light) return 'scope picker and chip (API skipped in light mode)';
+  // One search, still one Taobao call: the department's Chinese label narrows the query.
+  const term = live ? 'boots' : 'wig';
+  const inDept = await get(`/api/catalog/search?q=${term}&c=${live ? 'shoes' : 'beauty'}`);
+  assert(inDept.within && inDept.within.id === (live ? 'shoes' : 'beauty'), 'search did not echo its department');
+  assert(inDept.items.length > 0, 'no results inside the department');
+  if (live) assert(inDept.queryZh.startsWith('鞋靴 '), `Taobao query not scoped: ${inDept.queryZh}`);
+  else {
+    const elsewhere = await get(`/api/catalog/search?q=${term}&c=kitchen`);
+    assert(elsewhere.items.length === 0, `"${term}" found ${elsewhere.items.length} items in Kitchen`);
+  }
+  const unknown = await get(`/api/catalog/search?q=${term}&c=not-a-department`);
+  assert(unknown.within === null && unknown.items.length > 0, 'unknown department breaks search');
+  return `${inDept.items.length} results inside ${inDept.within.en}`;
+});
+
 const terms = live ? ['wireless earbuds', 'human hair wig', 'dress', 'air fryer', 'trainers', 'phone case'] : ['earbuds', 'wig', 'dress', 'blender', 'phone case', 'backpack'];
 let firstId = null;
 for (const term of light ? terms.slice(0, 2) : terms) {

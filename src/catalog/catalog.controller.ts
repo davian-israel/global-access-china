@@ -14,8 +14,8 @@ export class CatalogController {
   constructor(private readonly catalog: CatalogService, private readonly pricing: PricingService) {}
 
   @Get('search')
-  search(@Query('q') q: string, @Query('page') page?: string, @Query('sort') sort?: string, @Query('min') min?: string, @Query('max') max?: string) {
-    return this.catalog.search(q, pageNo(page), filters(sort, min, max));
+  search(@Query('q') q: string, @Query('page') page?: string, @Query('sort') sort?: string, @Query('min') min?: string, @Query('max') max?: string, @Query('c') c?: string) {
+    return this.catalog.search(q, pageNo(page), filters(sort, min, max), c ? String(c).slice(0, 60) : undefined);
   }
 
   @Get('categories')

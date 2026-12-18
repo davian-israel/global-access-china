@@ -8,7 +8,6 @@ Rules for every item: no extra Taobao API calls on page load unless cached (ever
 works on a phone first; accessible (labels, keyboard, contrast); no fake reviews, ratings or stock counts.
 
 ## Find
-- [ ] Search inside a department (keep `c` when searching from a category page)
 - [ ] Recently viewed products row on home and product pages (stored in the browser)
 - [ ] Phone header is tall (shipping bar + preview banner + logo + search take ~45% of an iPhone screen before products): make the bars dismissible or one line
 - [ ] "Clear recent searches" control in the suggestions list
@@ -17,6 +16,8 @@ works on a phone first; accessible (labels, keyboard, contrast); no fake reviews
 - [ ] Typo-tolerant search: when Taobao returns nothing, offer a one-tap search for the corrected spelling (needs a cached word list from the ontology labels)
 - [ ] Phone home page: 21 department tiles in two columns run about five screens; show the 8 featured ones first with a "See all departments" button
 - [ ] Department icons in the horizontal department strip and the results-page department list (icons now live in the ontology)
+- [ ] Product page: offer the product's department in the header search scope too (needs the product's ontology id in the product response)
+- [ ] Phone header: "Track order" and "Cart" sit on their own row under the search box; fold them into icons beside the logo
 - [ ] Price filter inputs are 40px tall and the sort select is 40px: raise to 44px touch targets on phones to match the filter chips
 
 ## Decide
@@ -40,6 +41,7 @@ works on a phone first; accessible (labels, keyboard, contrast); no fake reviews
 - [ ] FAQ page: shipping times, duties, returns, how buying from Taobao works
 
 ## Done
+- [x] 2026-12-18 Search inside a department: on a department page the header search has an "All departments / <department>" scope picker (native select, from the ontology) and stays in that department by default; results say "Results for “wig” in Beauty…", show a removable "In …" chip, keep the search when picking a subcategory, and offer "Search all departments" when nothing is found. Still one cached Taobao call: `scopedQuery` in taxonomy.ts prefixes the department's Chinese label
 - [x] 2026-12-17 Department icons on home tiles and in the All categories menu: each department names its pictogram (`icon`) in taxonomy.ts; app.js draws simple original inline SVG line icons (decorative, aria-hidden); two-column tiles on phones; no images or API calls
 - [x] 2026-12-16 Remember the last sort and price filter during the visit (sessionStorage): a new search or department that sets none keeps them, shown as removable chips with a "Kept from your last search" note; removing a chip forgets it; URL values always win; no extra API calls
 - [x] 2026-12-15 Active filter chips above results (subcategory, price range, non-default sort), each removable in one tap, plus "Clear all"; 44px touch targets; built from the URL, no API calls

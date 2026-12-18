@@ -180,6 +180,13 @@ export function narrower(id: string): CategoryConcept[] {
   return CATEGORIES.filter((c) => c.broader === id);
 }
 
+/** A shopper's (already Chinese) search scoped to one concept: its Chinese label narrows the
+ *  single Taobao search, so searching inside a department costs no extra call. */
+export function scopedQuery(c: CategoryConcept, queryZh: string): string {
+  const q = queryZh.trim();
+  return q.includes(c.zh) ? q : `${c.zh} ${q}`;
+}
+
 /** Tree for menus: departments with their subcategories. */
 export function tree() {
   return CATEGORIES.filter((c) => !c.broader).map((d) => ({

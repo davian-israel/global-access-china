@@ -34,6 +34,8 @@ export interface SearchOptions {
   maxCny?: number;
   /** Category ontology id (taxonomy.ts). Sample source filters by it; live sources search its query. */
   categoryId?: string;
+  /** Search inside this ontology concept: the sample source filters by it, live sources get a scoped query. */
+  withinCategoryId?: string;
 }
 
 export interface SourceSearchResult {
