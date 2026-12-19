@@ -21,6 +21,11 @@
       });
     });
 
+    // Recently viewed (this browser only): no API call.
+    var recentWrap = document.getElementById('recent-home');
+    var recentSec = G.viewed.section(null, function () { recentWrap.hidden = true; });
+    if (recentSec) { document.getElementById('recent-home-mount').appendChild(recentSec); recentWrap.hidden = false; }
+
     var rows = document.getElementById('home-rows');
     G.api('/catalog/home').then(function (list) {
       rows.textContent = '';

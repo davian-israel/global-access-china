@@ -105,5 +105,10 @@
 
     if (p.description) mount.appendChild(h('section', { class: 'panel stack', style: 'margin-top:24px' }, h('h2', { style: 'font-size:20px', text: 'Product details' }), h('p', { style: 'margin:0;white-space:pre-line', text: p.description })));
     update();
+
+    // Remember this product in the browser, then offer the others the shopper looked at (no API call).
+    G.viewed.add(p);
+    var recentSec = G.viewed.section(p.id);
+    if (recentSec) { recentSec.style.marginTop = '40px'; mount.appendChild(recentSec); }
   }
 })();

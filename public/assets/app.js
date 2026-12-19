@@ -453,7 +453,51 @@
     }
   };
 
-  window.GAC = { h: h, api: api, activeFilters: activeFilters, scopeOptions: scopeOptions, listPrefs: listPrefs, money: money, qs: qs, cart: cart, config: config, productCard: productCard, showError: showError, categories: categories, excludedCategories: excludedCategories, categoryUrl: categoryUrl, thumb: thumb,
+  /* Recently viewed products, kept in this browser only (localStorage). Only what the product
+     page already loaded is stored (id, title, first photo, price when viewed), so showing the row
+     costs no API calls. Sold counts are not kept: they would go stale. */
+  var VIEWED_KEY = 'gac_recent_products_v1';
+  var VIEWED_MAX = 12;
+  var viewed = {
+    clean: function (x) {
+      if (!x || typeof x.id !== 'string' || !/^[\w.:-]{1,64}$/.test(x.id)) return null;
+      var title = typeof x.title === 'string' ? x.title.trim().slice(0, 200) : '';
+      var price = Number(x.priceUsd);
+      if (!title || !isFinite(price) || price <= 0) return null;
+      var img = typeof x.image === 'string' && /^(https:\/\/|\/\/|\/assets\/)/.test(x.image) ? x.image.slice(0, 500) : null;
+      return { id: x.id, title: title, image: img, priceUsd: Math.round(price * 100) / 100 };
+    },
+    read: function (exceptId) {
+      var list;
+      try { list = JSON.parse(localStorage.getItem(VIEWED_KEY) || '[]'); } catch (e) { list = []; }
+      if (!Array.isArray(list)) list = [];
+      return list.map(viewed.clean).filter(function (x) { return x && x.id !== exceptId; }).slice(0, VIEWED_MAX);
+    },
+    add: function (p) {
+      var item = viewed.clean({ id: p && p.id, title: p && p.title, image: p && (p.image || (p.images && p.images[0])), priceUsd: p && p.priceUsd });
+      if (!item) return;
+      var list = viewed.read(item.id);
+      list.unshift(item);
+      try { localStorage.setItem(VIEWED_KEY, JSON.stringify(list.slice(0, VIEWED_MAX))); } catch (e) {}
+    },
+    clear: function () { try { localStorage.removeItem(VIEWED_KEY); } catch (e) {} },
+    /* A "Recently viewed" row of product cards, or null when there is nothing to show. */
+    section: function (exceptId, onClear) {
+      var list = viewed.read(exceptId);
+      if (!list.length) return null;
+      var scroller = h('div', { class: 'hscroll' });
+      list.forEach(function (p) { scroller.appendChild(productCard(p)); });
+      var sec = h('section', { class: 'stack recent-viewed', style: 'gap:14px', 'aria-labelledby': 'recent-viewed-h' });
+      sec.appendChild(h('div', { class: 'rowhead' },
+        h('h2', { id: 'recent-viewed-h', style: 'font-size:24px', text: 'Recently viewed' }),
+        h('button', { type: 'button', class: 'linkbtn', onclick: function () { viewed.clear(); sec.remove(); if (onClear) onClear(); } }, 'Clear history')));
+      sec.appendChild(h('p', { class: 'small muted', style: 'margin:0', text: 'Saved on this device only. Prices shown are from when you viewed them.' }));
+      sec.appendChild(scroller);
+      return sec;
+    }
+  };
+
+  window.GAC = { h: h, api: api, activeFilters: activeFilters, scopeOptions: scopeOptions, listPrefs: listPrefs, viewed: viewed, money: money, qs: qs, cart: cart, config: config, productCard: productCard, showError: showError, categories: categories, excludedCategories: excludedCategories, categoryUrl: categoryUrl, thumb: thumb,
     closestCategories: closestCategories, excludedFor: excludedFor, recentSearches: recent.read, deptIcon: deptIcon, iconPath: iconPath, DEPT_ICONS: DEPT_ICONS };
   document.addEventListener('DOMContentLoaded', function () { header(); footer(); });
 })();

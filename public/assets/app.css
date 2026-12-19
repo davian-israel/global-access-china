@@ -147,3 +147,6 @@ footer.site .wrap{padding:36px 20px;display:flex;flex-wrap:wrap;gap:28px;justify
 .fchip:hover{border-color:var(--green)}
 .fchip:focus-visible,.fclear:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
 .fclear{min-height:44px;padding:0 10px;border:none;background:none;color:var(--green);font:inherit;font-size:14px;font-weight:600;text-decoration:underline;cursor:pointer}
+.linkbtn{background:none;border:none;padding:0 4px;min-height:44px;font:inherit;font-weight:500;color:var(--green);text-decoration:underline;cursor:pointer}
+.linkbtn:hover{color:var(--green-dark)}
+.linkbtn:focus-visible{outline:2px solid var(--green);outline-offset:2px;border-radius:4px}

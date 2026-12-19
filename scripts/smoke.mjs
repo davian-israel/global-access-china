@@ -139,6 +139,40 @@ await check('remembered sort and price', async () => {
   return 'kept across searches, cleared when removed, URL wins';
 });
 
+await check('recently viewed products', async () => {
+  // Kept in localStorage from data the product page already loaded, so the row costs no API calls.
+  const js = await get('/assets/app.js');
+  const store = {};
+  const win = {};
+  new Function('window', 'document', 'localStorage', js)(win, { addEventListener() {} },
+    { getItem: (k) => store[k] ?? null, setItem: (k, v) => { store[k] = String(v); }, removeItem: (k) => { delete store[k]; } });
+  const V = win.GAC && win.GAC.viewed;
+  assert(V && V.add && V.read && V.clear && V.section, 'app.js does not expose viewed');
+  for (let i = 1; i <= 14; i++) V.add({ id: 'p' + i, title: 'Item ' + i, images: ['https://img.alicdn.com/x' + i + '.jpg'], priceUsd: i, sales: 999 });
+  let list = V.read();
+  assert(list.length === 12 && list[0].id === 'p14', `kept ${list.length}, newest ${list[0] && list[0].id}`);
+  assert(!('sales' in list[0]), 'sold counts stored (they go stale)');
+  V.add({ id: 'p5', title: 'Item 5', images: [], priceUsd: 5 });
+  list = V.read();
+  assert(list[0].id === 'p5' && list.filter((x) => x.id === 'p5').length === 1, 'viewing again does not move it to the front once');
+  assert(!V.read('p5').some((x) => x.id === 'p5'), 'current product not excluded');
+  V.add({ id: '<script>', title: 'x', priceUsd: 1 }); V.add({ id: 'ok1', title: '', priceUsd: 1 }); V.add({ id: 'ok2', title: 'x', priceUsd: -3 });
+  assert(V.read()[0].id === 'p5', 'bad products stored');
+  store.gac_recent_products_v1 = JSON.stringify([{ id: 'z', title: 'Z', priceUsd: 2, image: 'javascript:alert(1)' }, 'junk', null]);
+  const r = V.read();
+  assert(r.length === 1 && r[0].image === null, `stored junk not cleaned: ${JSON.stringify(r)}`);
+  store.gac_recent_products_v1 = '{not json';
+  assert(V.read().length === 0, 'broken storage not tolerated');
+  V.add({ id: 'a', title: 'A', priceUsd: 1 }); V.clear();
+  assert(V.read().length === 0, 'clear did not forget');
+  const home = await get('/assets/home.js');
+  const prod = await get('/assets/product.js');
+  const page = await fetch(base + '/').then((x) => x.text());
+  assert(/viewed\.section\(/.test(home) && /id="recent-home"/.test(page), 'home page has no recently viewed row');
+  assert(/viewed\.add\(p\)/.test(prod) && /viewed\.section\(p\.id/.test(prod), 'product page does not record or show recently viewed');
+  return 'newest first, max 12, deduped, junk discarded, clearable';
+});
+
 await check('search inside a department', async () => {
   // The header scope and the "In Shoes" chip are built in the browser from the ontology: test the shipped code.
   const js = await get('/assets/app.js');
