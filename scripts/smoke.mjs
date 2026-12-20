@@ -173,6 +173,29 @@ await check('recently viewed products', async () => {
   return 'newest first, max 12, deduped, junk discarded, clearable';
 });
 
+await check('compact phone header', async () => {
+  // The preview notice can be hidden for the visit (sessionStorage); the bars are one line on phones.
+  const js = await get('/assets/app.js');
+  const store = {};
+  const win = {};
+  new Function('window', 'document', 'sessionStorage', js)(win, { addEventListener() {} },
+    { getItem: (k) => store[k] ?? null, setItem: (k, v) => { store[k] = String(v); } });
+  const N = win.GAC && win.GAC.notices;
+  assert(N && N.hide && N.hidden, 'app.js does not expose notices');
+  assert(!N.hidden('preview'), 'preview notice hidden before the shopper hid it');
+  N.hide('preview'); N.hide('preview'); N.hide('<evil>');
+  assert(N.hidden('preview') && N.read().length === 1, `hidden list ${JSON.stringify(N.read())}`);
+  store.gac_hidden_notices_v1 = '{not json';
+  assert(!N.hidden('preview'), 'broken storage not tolerated');
+  assert(/pclose/.test(js) && /aria-label': 'Hide this notice'/.test(js), 'preview notice has no labelled hide button');
+  assert(/notices\.hidden\('preview'\)/.test(js), 'header ignores a hidden preview notice');
+  const css = await get('/assets/app.css');
+  const phone = css.slice(css.indexOf('@media (max-width:640px)'));
+  assert(phone.length > 30 && /\.topbar \.more/.test(phone) && /white-space:nowrap/.test(phone) && /form\.search\{order:3/.test(phone), 'phone header rules missing');
+  assert(css.indexOf('@media (max-width:640px)') > css.indexOf('header.site .row{display:flex'), 'phone header rules come before the base rules and lose');
+  return 'notice hidable for the visit, one-line bars and one header row on phones';
+});
+
 await check('search inside a department', async () => {
   // The header scope and the "In Shoes" chip are built in the browser from the ontology: test the shipped code.
   const js = await get('/assets/app.js');

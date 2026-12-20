@@ -76,20 +76,37 @@
     var mount = document.getElementById('site-header');
     if (!mount) return;
     var q = qs('q') || '';
-    mount.appendChild(h('div', { class: 'topbar', text: 'Shipping now to Ghana · Nigeria, Kenya and the Caribbean coming soon' }));
-    var preview = h('div', { class: 'preview', id: 'preview-banner', hidden: true }, 'Preview: these are sample products. Live Taobao products and checkout switch on soon.');
+    // One line on phones: the "coming soon" part is dropped below 640px (CSS .more).
+    mount.appendChild(h('div', { class: 'topbar' }, 'Shipping now to Ghana', h('span', { class: 'more', text: ' · Nigeria, Kenya and the Caribbean coming soon' })));
+    var preview = h('div', { class: 'preview', id: 'preview-banner', role: 'note', hidden: true },
+      h('span', { class: 'ptext' }, 'Preview:', h('span', { class: 'more', text: ' these are' }), ' sample products.', h('span', { class: 'more', text: ' Live Taobao products and checkout switch on soon.' }), h('span', { class: 'less', text: ' Checkout soon.' })),
+      h('button', { type: 'button', class: 'pclose', 'aria-label': 'Hide this notice', title: 'Hide this notice', text: '×', onclick: function () { notices.hide('preview'); preview.hidden = true; var i = document.getElementById('q'); if (i) i.focus(); } }));
     mount.appendChild(preview);
     var input = h('input', { id: 'q', type: 'search', name: 'q', value: q, placeholder: 'Search in English, e.g. wireless earbuds', autocomplete: 'off' });
     mount.appendChild(h('header', { class: 'site' }, h('div', { class: 'wrap row' },
       h('a', { class: 'brand', href: '/' }, h('span', { class: 'mark' }, globeSvg()), h('span', null, 'Global-Access', h('span', { class: 'c', text: 'China' }))),
       searchForm(input),
-      h('a', { class: 'btn ghost', href: '/order.html', style: 'min-height:44px;padding:0 14px;font-size:14px' }, 'Track order'),
+      h('a', { class: 'btn ghost track', href: '/order.html', 'aria-label': 'Track order' }, 'Track', h('span', { class: 'more', text: '\u00a0order' })),
       h('a', { class: 'cartlink', href: '/cart.html' }, 'Cart (', h('span', { id: 'cart-count', text: '0' }), ')')
     )));
     mount.appendChild(categoryBar());
     updateCartCount();
-    config().then(function (c) { if (c.dataSource === 'sample') preview.hidden = false; });
+    config().then(function (c) { if (c.dataSource === 'sample' && !notices.hidden('preview')) preview.hidden = false; });
   }
+
+  /* Notices the shopper has hidden, remembered for this visit only (sessionStorage), so a new
+     visit shows them again. Only known notice ids are stored. */
+  var NOTICE_KEY = 'gac_hidden_notices_v1';
+  var NOTICE_IDS = ['preview'];
+  var notices = {
+    read: function () { try { var v = JSON.parse(sessionStorage.getItem(NOTICE_KEY) || '[]'); return Array.isArray(v) ? v.filter(function (x) { return NOTICE_IDS.indexOf(x) >= 0; }) : []; } catch (e) { return []; } },
+    hidden: function (id) { return notices.read().indexOf(id) >= 0; },
+    hide: function (id) {
+      if (NOTICE_IDS.indexOf(id) < 0) return;
+      var list = notices.read(); if (list.indexOf(id) < 0) list.push(id);
+      try { sessionStorage.setItem(NOTICE_KEY, JSON.stringify(list)); } catch (e) {}
+    }
+  };
 
   /* Search suggestions as you type: departments from the category ontology (already loaded for the
      menu) and this browser's recent searches. No extra API calls, so no Taobao cost. */
@@ -497,7 +514,7 @@
     }
   };
 
-  window.GAC = { h: h, api: api, activeFilters: activeFilters, scopeOptions: scopeOptions, listPrefs: listPrefs, viewed: viewed, money: money, qs: qs, cart: cart, config: config, productCard: productCard, showError: showError, categories: categories, excludedCategories: excludedCategories, categoryUrl: categoryUrl, thumb: thumb,
+  window.GAC = { h: h, api: api, activeFilters: activeFilters, scopeOptions: scopeOptions, listPrefs: listPrefs, viewed: viewed, notices: notices, money: money, qs: qs, cart: cart, config: config, productCard: productCard, showError: showError, categories: categories, excludedCategories: excludedCategories, categoryUrl: categoryUrl, thumb: thumb,
     closestCategories: closestCategories, excludedFor: excludedFor, recentSearches: recent.read, deptIcon: deptIcon, iconPath: iconPath, DEPT_ICONS: DEPT_ICONS };
   document.addEventListener('DOMContentLoaded', function () { header(); footer(); });
 })();

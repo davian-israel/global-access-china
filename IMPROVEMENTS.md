@@ -8,8 +8,8 @@ Rules for every item: no extra Taobao API calls on page load unless cached (ever
 works on a phone first; accessible (labels, keyboard, contrast); no fake reviews, ratings or stock counts.
 
 ## Find
+- [x] Compact phone header: one-line shipping bar, one-line preview notice the shopper can hide for the visit, logo + Track + Cart on one row above search (iPhone 13: 357px → 248px, 201px with the notice hidden) (2026-12-20)
 - [x] Recently viewed products row on home and product pages (stored in the browser) (2026-12-19)
-- [ ] Phone header is tall (shipping bar + preview banner + logo + search take ~45% of an iPhone screen before products): make the bars dismissible or one line
 - [ ] "Clear recent searches" control in the suggestions list
 - [ ] "Shop the department" link above search results when the query matches a category (reuse closestCategories)
 - [ ] Phone results page: the department list and price form sit above the products, so shoppers scroll a full screen before the first result; collapse them into a "Filters" button/sheet on phones
@@ -18,7 +18,8 @@ works on a phone first; accessible (labels, keyboard, contrast); no fake reviews
 - [ ] Phone home page: the Recently viewed row sits below all 21 department tiles, so returning shoppers scroll ~5 screens to reach it; move it above the tiles (or do the featured-tiles item first)
 - [ ] Department icons in the horizontal department strip and the results-page department list (icons now live in the ontology)
 - [ ] Product page: offer the product's department in the header search scope too (needs the product's ontology id in the product response)
-- [ ] Phone header: "Track order" and "Cart" sit on their own row under the search box; fold them into icons beside the logo
+- [ ] Phone header: "Track" and "Cart" now sit beside the logo as text buttons; swap them for labelled icons (cart icon with a count badge) to free more room
+- [ ] Phone header: hide the header on scroll down and bring it back on scroll up (like Amazon) so results get the whole screen
 - [ ] Price filter inputs are 40px tall and the sort select is 40px: raise to 44px touch targets on phones to match the filter chips
 
 ## Decide

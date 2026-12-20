@@ -6,6 +6,12 @@ h1,h2,h3{font-family:'Space Grotesk',Inter,sans-serif;letter-spacing:-.01em;line
 .wrap{max-width:1240px;margin:0 auto;padding:0 20px}
 .topbar{background:var(--green-dark);color:#fff;font-size:13px;text-align:center;padding:8px 20px}
 .preview{background:#FFF4D6;color:#5A4300;font-size:14px;text-align:center;padding:10px 20px;border-bottom:1px solid #F2D58A}
+.preview:not([hidden]){display:flex;align-items:center;justify-content:center;gap:8px}
+.preview .ptext{min-width:0}
+.preview .less{display:none}
+.pclose{flex:none;width:44px;height:44px;margin:-10px -12px -10px 0;border:none;background:transparent;color:#5A4300;font-size:24px;line-height:1;border-radius:10px;cursor:pointer}
+.pclose:hover{background:#F9E7B5}
+.pclose:focus-visible{outline:3px solid var(--sun);outline-offset:-3px}
 header.site{border-bottom:1px solid var(--line);background:#fff}
 header.site .row{display:flex;flex-wrap:wrap;align-items:center;gap:14px 22px;padding:14px 20px}
 .brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink);font-family:'Space Grotesk',Inter,sans-serif;font-weight:700;font-size:20px}
@@ -24,7 +30,7 @@ form.search select.scope[hidden]{display:none}
 form.search select.scope:focus-visible{outline:3px solid var(--sun);outline-offset:-3px}
 form.search.scoped input{border-radius:0;border-left:1px solid var(--line)}
 form.search button{height:46px;padding:0 18px;border:none;border-radius:0 10px 10px 0;background:var(--green);color:#fff;font:inherit;font-weight:600;cursor:pointer}
-.cartlink{height:44px;padding:0 14px;display:flex;align-items:center;gap:8px;text-decoration:none;color:#fff;background:var(--ink);border-radius:10px;font-size:14px;font-weight:600}
+.cartlink{height:44px;padding:0 14px;display:flex;align-items:center;gap:0;text-decoration:none;color:#fff;background:var(--ink);border-radius:10px;font-size:14px;font-weight:600}
 .cartlink:hover{color:#fff;background:#000}
 .btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 22px;border-radius:12px;border:none;background:var(--green);color:#fff;font:inherit;font-weight:700;text-decoration:none;cursor:pointer}
 .btn:hover{background:var(--green-dark);color:#fff}
@@ -150,3 +156,20 @@ footer.site .wrap{padding:36px 20px;display:flex;flex-wrap:wrap;gap:28px;justify
 .linkbtn{background:none;border:none;padding:0 4px;min-height:44px;font:inherit;font-weight:500;color:var(--green);text-decoration:underline;cursor:pointer}
 .linkbtn:hover{color:var(--green-dark)}
 .linkbtn:focus-visible{outline:2px solid var(--green);outline-offset:2px;border-radius:4px}
+header.site .track{min-height:44px;padding:0 14px;font-size:14px}
+/* Phones: the bars are one line each and logo, Track order and Cart share one row above the search box */
+@media (max-width:640px){
+.topbar .more,.preview .more,header.site .track .more{display:none}
+.preview .less{display:inline}
+.topbar{padding:6px 12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.preview{padding:0 4px 0 12px;font-size:13px;min-height:40px;justify-content:space-between;text-align:left}
+.preview .ptext{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pclose{margin:-2px 0}
+header.site .row{gap:10px 8px;padding:10px 12px}
+.brand{font-size:17px;gap:8px;margin-right:auto;min-width:0}
+.brand .mark{width:32px;height:32px;border-radius:9px}
+form.search{order:3;flex:1 1 100%}
+header.site .track{padding:0 10px;font-size:13px;border-radius:10px}
+.cartlink{padding:0 10px;font-size:13px}
+}
+@media (max-width:380px){.brand{font-size:15px;gap:6px}.brand .mark{width:28px;height:28px}header.site .row{gap:8px 6px;padding:8px 10px}}
