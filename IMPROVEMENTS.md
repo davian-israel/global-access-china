@@ -10,7 +10,7 @@ works on a phone first; accessible (labels, keyboard, contrast); no fake reviews
 ## Find
 - [x] Compact phone header: one-line shipping bar, one-line preview notice the shopper can hide for the visit, logo + Track + Cart on one row above search (iPhone 13: 357px → 248px, 201px with the notice hidden) (2026-12-20)
 - [x] Recently viewed products row on home and product pages (stored in the browser) (2026-12-19)
-- [ ] "Clear recent searches" control in the suggestions list
+- [x] "Clear recent searches" row under the recent searches in the suggestions list: tap or arrow keys + Enter, announced to screen readers, also removes them from the zero-result help (2026-12-21)
 - [ ] "Shop the department" link above search results when the query matches a category (reuse closestCategories)
 - [ ] Phone results page: the department list and price form sit above the products, so shoppers scroll a full screen before the first result; collapse them into a "Filters" button/sheet on phones
 - [ ] Typo-tolerant search: when Taobao returns nothing, offer a one-tap search for the corrected spelling (needs a cached word list from the ontology labels)
@@ -20,6 +20,7 @@ works on a phone first; accessible (labels, keyboard, contrast); no fake reviews
 - [ ] Product page: offer the product's department in the header search scope too (needs the product's ontology id in the product response)
 - [ ] Phone header: "Track" and "Cart" now sit beside the logo as text buttons; swap them for labelled icons (cart icon with a count badge) to free more room
 - [ ] Phone header: hide the header on scroll down and bring it back on scroll up (like Amazon) so results get the whole screen
+- [ ] Search box text is 15px, so iPhones zoom the page in when it is tapped: use 16px on phones for the search box (and check every other input)
 - [ ] Price filter inputs are 40px tall and the sort select is 40px: raise to 44px touch targets on phones to match the filter chips
 
 ## Decide
@@ -32,6 +33,8 @@ works on a phone first; accessible (labels, keyboard, contrast); no fake reviews
 
 ## Buy
 - [ ] Cart badge updates instantly and shows a short "Added" toast
+- [ ] Cart page: changing a quantity or removing an item redraws the whole page, wiping the name, email and phone already typed and losing keyboard focus; redraw only the items and total
+- [ ] Cart page: switching quickly between sea and air can show the slower answer last; ignore out-of-date quotes
 - [ ] Save cart items for later
 - [ ] Order tracking link in the footer and after checkout, with a copyable order reference
 

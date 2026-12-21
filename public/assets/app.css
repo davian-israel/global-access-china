@@ -23,6 +23,8 @@ form.search .suggest{position:absolute;left:0;right:0;top:calc(100% + 4px);z-ind
 form.search .suggest[hidden]{display:none}
 form.search .suggest li{display:flex;align-items:center;gap:10px;min-height:44px;padding:6px 14px;cursor:pointer;font-size:15px}
 form.search .suggest li[aria-selected="true"],form.search .suggest li:hover{background:var(--green-soft)}
+form.search .suggest li.clear{border-top:1px solid var(--line);margin-top:4px;color:var(--green);font-weight:600}
+form.search .suggest li.clear .ico{color:inherit}
 form.search .suggest .ico{width:20px;text-align:center;color:#667085;flex:none}
 form.search .suggest .lbl{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 form.search select.scope{flex:0 1 auto;max-width:42%;height:46px;padding:0 6px 0 10px;border:1.5px solid var(--green);border-right:none;border-radius:10px 0 0 10px;background:#f2f4f7;color:#101828;font:inherit;font-size:14px;text-overflow:ellipsis;cursor:pointer}

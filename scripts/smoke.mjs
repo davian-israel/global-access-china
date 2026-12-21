@@ -173,6 +173,28 @@ await check('recently viewed products', async () => {
   return 'newest first, max 12, deduped, junk discarded, clearable';
 });
 
+await check('clear recent searches', async () => {
+  // Recent searches live in localStorage; the last row of the suggestions list forgets them.
+  const js = await get('/assets/app.js');
+  const key = 'gac_recent_searches_v1';
+  const store = { [key]: JSON.stringify(['wig', 'solar panel']), other: 'keep' };
+  const win = {};
+  const events = [];
+  new Function('window', 'document', 'localStorage', js)(win, { addEventListener() {}, dispatchEvent: (e) => events.push(e.type) },
+    { getItem: (k) => store[k] ?? null, setItem: (k, v) => { store[k] = String(v); }, removeItem: (k) => { delete store[k]; } });
+  const G = win.GAC;
+  assert(G && G.suggestFor && G.clearRecentSearches, 'app.js does not expose suggestFor and clearRecentSearches');
+  const kinds = (q) => G.suggestFor(q, deps).map((x) => x.kind).join();
+  assert(kinds('') === 'recent,recent,clear', `empty search box suggests ${kinds('')}`);
+  assert(!/clear/.test(kinds('wi')), 'clear offered among suggestions while typing');
+  G.clearRecentSearches();
+  assert(!G.recentSearches().length && kinds('') === '', 'searches not forgotten, or clear offered with nothing to clear');
+  assert(store.other === 'keep', 'clearing removed something else');
+  const shop = await get('/assets/shop.js');
+  assert(events.includes('gac:recent-cleared') && /gac:recent-cleared/.test(shop), 'results page keeps showing cleared searches');
+  return 'offered under recent searches only, forgets them all, nothing else';
+});
+
 await check('compact phone header', async () => {
   // The preview notice can be hidden for the visit (sessionStorage); the bars are one line on phones.
   const js = await get('/assets/app.js');

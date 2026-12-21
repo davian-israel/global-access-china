@@ -119,6 +119,11 @@
       var list = recent.read().filter(function (x) { return x.toLowerCase() !== q.toLowerCase(); });
       list.unshift(q);
       try { localStorage.setItem(RECENT_KEY, JSON.stringify(list.slice(0, 8))); } catch (e) {}
+    },
+    /** Forget every search, and tell the page so any list of them on screen goes too. */
+    clear: function () {
+      try { localStorage.removeItem(RECENT_KEY); } catch (e) {}
+      document.dispatchEvent(new CustomEvent('gac:recent-cleared'));
     }
   };
 
@@ -155,7 +160,10 @@
     var typed = words(q);
     var out = [];
     var rec = recent.read();
-    if (!typed.length) return rec.slice(0, 5).map(function (r) { return { kind: 'recent', text: r }; });
+    if (!typed.length) {
+      if (!rec.length) return [];
+      return rec.slice(0, 5).map(function (r) { return { kind: 'recent', text: r }; }).concat({ kind: 'clear', text: 'Clear recent searches' });
+    }
     rec.forEach(function (r) { if (out.length < 3 && r.toLowerCase().indexOf(q.trim().toLowerCase()) === 0 && r.toLowerCase() !== q.trim().toLowerCase()) out.push({ kind: 'recent', text: r }); });
     var hits = rankConcepts(deps, function (labels) { return matchScore(typed, labels); });
     return out.concat(hits.slice(0, 7 - out.length));
@@ -234,6 +242,7 @@
 
     function close() { list.hidden = true; input.setAttribute('aria-expanded', 'false'); input.removeAttribute('aria-activedescendant'); active = -1; }
     function go(item) {
+      if (item.kind === 'clear') { recent.clear(); close(); items = []; status.textContent = 'Recent searches cleared.'; return; }
       if (item.kind === 'cat') { location.href = categoryUrl(item.id); return; }
       input.value = item.text; recent.add(item.text); close(); form.submit();
     }
@@ -249,14 +258,15 @@
       if (!items.length) { close(); status.textContent = ''; return; }
       items.forEach(function (it, i) {
         var li = h('li', { id: 'q-opt-' + i, role: 'option', 'aria-selected': 'false', class: it.kind },
-          h('span', { class: 'ico', 'aria-hidden': 'true', text: it.kind === 'recent' ? '↺' : '▦' }),
+          h('span', { class: 'ico', 'aria-hidden': 'true', text: { recent: '↺', clear: '×' }[it.kind] || '▦' }),
           h('span', { class: 'lbl' }, h('span', { text: it.text }), it.sub ? h('span', { class: 'small muted', text: ' ' + it.sub }) : null));
-        li.addEventListener('mousedown', function (e) { e.preventDefault(); go(it); });
+        li.addEventListener('mousedown', function (e) { if (e.button) return; e.preventDefault(); go(it); });
         list.appendChild(li);
       });
       list.hidden = false;
       input.setAttribute('aria-expanded', 'true');
-      status.textContent = items.length + ' suggestion' + (items.length === 1 ? '' : 's') + '. Use up and down arrows to choose.';
+      var n = items.filter(function (it) { return it.kind !== 'clear'; }).length;
+      status.textContent = n + ' suggestion' + (n === 1 ? '' : 's') + '. Use up and down arrows to choose.';
     }
     input.addEventListener('input', render);
     input.addEventListener('focus', render);
@@ -515,6 +525,6 @@
   };
 
   window.GAC = { h: h, api: api, activeFilters: activeFilters, scopeOptions: scopeOptions, listPrefs: listPrefs, viewed: viewed, notices: notices, money: money, qs: qs, cart: cart, config: config, productCard: productCard, showError: showError, categories: categories, excludedCategories: excludedCategories, categoryUrl: categoryUrl, thumb: thumb,
-    closestCategories: closestCategories, excludedFor: excludedFor, recentSearches: recent.read, deptIcon: deptIcon, iconPath: iconPath, DEPT_ICONS: DEPT_ICONS };
+    closestCategories: closestCategories, excludedFor: excludedFor, recentSearches: recent.read, clearRecentSearches: recent.clear, suggestFor: suggestFor, deptIcon: deptIcon, iconPath: iconPath, DEPT_ICONS: DEPT_ICONS };
   document.addEventListener('DOMContentLoaded', function () { header(); footer(); });
 })();

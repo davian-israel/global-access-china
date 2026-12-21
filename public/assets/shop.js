@@ -93,7 +93,11 @@
       var near = p.q ? G.closestCategories(p.q, deps, 5) : [];
       if (near.length) extra.appendChild(chipGroup('Did you mean', near.map(function (c) { return { href: G.categoryUrl(c.id), text: c.text, sub: c.sub }; })));
       var rec = G.recentSearches().filter(function (x) { return x.toLowerCase() !== p.q.toLowerCase(); }).slice(0, 5);
-      if (rec.length) extra.appendChild(chipGroup('Your recent searches', rec.map(function (x) { return { href: '/shop.html?q=' + encodeURIComponent(x), text: x }; })));
+      if (rec.length) {
+        var recBox = chipGroup('Your recent searches', rec.map(function (x) { return { href: '/shop.html?q=' + encodeURIComponent(x), text: x }; }));
+        extra.appendChild(recBox);
+        document.addEventListener('gac:recent-cleared', function () { recBox.remove(); }, { once: true });
+      }
       if (!near.length) {
         var featured = [];
         deps.forEach(function (d) {
