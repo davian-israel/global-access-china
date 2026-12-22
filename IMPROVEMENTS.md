@@ -11,7 +11,9 @@ works on a phone first; accessible (labels, keyboard, contrast); no fake reviews
 - [x] Compact phone header: one-line shipping bar, one-line preview notice the shopper can hide for the visit, logo + Track + Cart on one row above search (iPhone 13: 357px → 248px, 201px with the notice hidden) (2026-12-20)
 - [x] Recently viewed products row on home and product pages (stored in the browser) (2026-12-19)
 - [x] "Clear recent searches" row under the recent searches in the suggestions list: tap or arrow keys + Enter, announced to screen readers, also removes them from the zero-result help (2026-12-21)
-- [ ] "Shop the department" link above search results when the query matches a category (reuse closestCategories)
+- [x] "Shop the department" link above search results when the search names a department or subcategory outright (whole words, plural-insensitive, from the ontology; no API calls), e.g. "red dresses" → Dresses (2026-12-22)
+- [ ] Results count says "1 products on this page": use the singular for one product
+- [ ] Searches for a single word like "kitchen", "phone" or "hair" offer no department link because those department labels are compound ("Kitchen appliances", "Phones and accessories"); add the plain words as alt labels in taxonomy.ts where they clearly mean one department
 - [ ] Phone results page: the department list and price form sit above the products, so shoppers scroll a full screen before the first result; collapse them into a "Filters" button/sheet on phones
 - [ ] Typo-tolerant search: when Taobao returns nothing, offer a one-tap search for the corrected spelling (needs a cached word list from the ontology labels)
 - [ ] Phone home page: 21 department tiles in two columns run about five screens; show the 8 featured ones first with a "See all departments" button

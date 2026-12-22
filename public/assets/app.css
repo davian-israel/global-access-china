@@ -150,6 +150,14 @@ footer.site .wrap{padding:36px 20px;display:flex;flex-wrap:wrap;gap:28px;justify
 .noresults h2{font-size:20px}
 .activef{margin:-4px 0 14px}
 .activef ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.deptlink{margin:0 0 14px}
+.deptlink a{display:flex;align-items:center;gap:12px;min-height:56px;padding:10px 14px;border:1px solid var(--green-line);border-radius:12px;background:var(--green-soft);color:var(--ink);text-decoration:none}
+.deptlink a:hover,.deptlink a:focus-visible{border-color:var(--green);color:var(--ink)}
+.deptlink a:focus-visible{outline:3px solid var(--green);outline-offset:2px}
+.deptlink .dicon{flex:none;color:var(--green-dark)}
+.deptlink a>span:not(.go){display:flex;flex-direction:column;min-width:0}
+.deptlink strong{font-weight:600;overflow-wrap:anywhere}
+.deptlink .go{margin-left:auto;color:var(--green);font-size:20px}
 .fchip{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 12px 0 14px;border-radius:999px;border:1px solid var(--green-line);background:var(--green-soft);color:var(--green-dark);font:inherit;font-size:14px;font-weight:600;cursor:pointer}
 .fchip .x{font-size:18px;line-height:1}
 .fchip:hover{border-color:var(--green)}

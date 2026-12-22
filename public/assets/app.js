@@ -218,6 +218,36 @@
     return hits.filter(function (x) { if (seen[x.id]) return false; seen[x.id] = true; return true; }).slice(0, n || 5);
   }
 
+  /* Plural-insensitive word stem: "dresses" -> "dress", "watches" -> "watch", "shoes" -> "shoe", "batteries" -> "battery". */
+  function stem(w) {
+    if (w.length > 4 && /ies$/.test(w)) return w.slice(0, -3) + 'y';
+    if (/sses$/.test(w)) return w.slice(0, -2);
+    if (w.length > 4 && /(ch|sh|x|z)es$/.test(w)) return w.slice(0, -2);
+    if (w.length > 3 && /[^s]s$/.test(w)) return w.slice(0, -1);
+    return w;
+  }
+
+  /** "Shop the department": the ontology concept a search names outright, every word of one of its
+      labels present in the query ("black trainers" -> Trainers). Most specific label wins; no fuzzy
+      guesses, so a link only appears when we are sure. Runs in the browser: no Taobao calls. */
+  var LABEL_FILLER = { and: 1, the: 1, of: 1, for: 1, with: 1 };
+  function departmentFor(q, deps) {
+    var typed = words(q).map(stem);
+    if (!typed.length) return null;
+    var best = null;
+    function consider(c, parent) {
+      [c.en].concat(c.alt || []).forEach(function (label, i) {
+        var lw = words(label).filter(function (w) { return w.length > 1 && !LABEL_FILLER[w]; }).map(stem);
+        if (!lw.length || lw.join('').length < 3) return;
+        if (!lw.every(function (w) { return typed.indexOf(w) >= 0; })) return;
+        var score = lw.length * 10 + (parent ? 2 : 0) + (i === 0 ? 1 : 0);
+        if (!best || score > best.score) best = { id: c.id, en: c.en, icon: (parent || c).icon, parent: parent ? { id: parent.id, en: parent.en } : null, score: score };
+      });
+    }
+    deps.forEach(function (d) { consider(d, null); d.children.forEach(function (c) { consider(c, d); }); });
+    return best;
+  }
+
   /** Categories we deliberately do not sell (from the ontology's EXCLUDED list) that a search names. */
   function excludedFor(q, excluded) {
     var typed = words(q).filter(function (t) { return t.length >= 4; });
@@ -525,6 +555,6 @@
   };
 
   window.GAC = { h: h, api: api, activeFilters: activeFilters, scopeOptions: scopeOptions, listPrefs: listPrefs, viewed: viewed, notices: notices, money: money, qs: qs, cart: cart, config: config, productCard: productCard, showError: showError, categories: categories, excludedCategories: excludedCategories, categoryUrl: categoryUrl, thumb: thumb,
-    closestCategories: closestCategories, excludedFor: excludedFor, recentSearches: recent.read, clearRecentSearches: recent.clear, suggestFor: suggestFor, deptIcon: deptIcon, iconPath: iconPath, DEPT_ICONS: DEPT_ICONS };
+    closestCategories: closestCategories, departmentFor: departmentFor, excludedFor: excludedFor, recentSearches: recent.read, clearRecentSearches: recent.clear, suggestFor: suggestFor, deptIcon: deptIcon, iconPath: iconPath, DEPT_ICONS: DEPT_ICONS };
   document.addEventListener('DOMContentLoaded', function () { header(); footer(); });
 })();

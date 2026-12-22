@@ -77,6 +77,26 @@ await check('zero-result help', async () => {
   return `typos map to departments; ${featured} featured`;
 });
 
+await check('shop the department link', async () => {
+  // A search that names a department outright offers its page above the results; built from the ontology, no API calls.
+  const js = await get('/assets/app.js');
+  const win = {};
+  new Function('window', 'document', js)(win, { addEventListener() {} });
+  const G = win.GAC;
+  assert(G && G.departmentFor, 'app.js does not expose departmentFor');
+  for (const [q, id] of [['black trainers', 'shoes-trainers'], ['Sneakers', 'shoes-trainers'], ['solar panels 200w', 'solar-panels'], ['blenders', 'app-blenders'], ['lace frontal wig', 'beauty-wigs-lace'], ['red dresses', 'women-dresses']]) {
+    const d = G.departmentFor(q, deps);
+    assert(d?.id === id, `"${q}" offers ${d?.id || 'nothing'}, not ${id}`);
+  }
+  for (const q of ['sneekers', 'xyzzy', 'a', '']) assert(!G.departmentFor(q, deps), `"${q}" wrongly offers a department`);
+  const shop = await get('/assets/shop.js');
+  const html = await get('/shop.html');
+  assert(/function shopDepartment/.test(shop) && /G\.departmentFor\(p\.q/.test(shop), 'search page does not offer the department');
+  assert(/else if \(!p\.c\) shopDepartment\(p\)/.test(shop), 'department link not limited to searches outside a department');
+  assert(/id="dept-link"[^>]*hidden/.test(html), 'shop.html has no hidden department link slot');
+  return 'searches naming a department link to it';
+});
+
 await check('department icons', async () => {
   // Each department names its pictogram in the ontology; app.js draws it as inline SVG (no images, no API calls).
   const js = await get('/assets/app.js');

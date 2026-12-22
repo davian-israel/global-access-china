@@ -64,10 +64,27 @@
       else sideDepartments(null);
       out.textContent = '';
       if (!r.items.length) out.appendChild(noResults(p, r));
+      else if (!p.c) shopDepartment(p);
       r.items.forEach(function (it) { out.appendChild(G.productCard(it)); });
       pager(p, r);
     }).catch(function (e) { G.showError(out, e); });
   });
+
+  /* "Shop the department": when a search names a department or subcategory outright, offer its
+     page above the results. Built from the cached ontology: no extra Taobao calls. */
+  function shopDepartment(p) {
+    var el = document.getElementById('dept-link');
+    G.categories().then(function (deps) {
+      var d = G.departmentFor(p.q, deps);
+      if (!d) return;
+      el.textContent = '';
+      el.appendChild(h('a', { href: G.categoryUrl(d.id), 'data-dept': d.id },
+        d.icon && G.deptIcon ? G.deptIcon(d.icon) : null,
+        h('span', null, h('span', { class: 'small muted', text: 'Shop the department' }), h('strong', { text: d.en + (d.parent ? ' in ' + d.parent.en : '') })),
+        h('span', { class: 'go', 'aria-hidden': 'true', text: '→' })));
+      el.hidden = false;
+    }).catch(function () {});
+  }
 
   /* Zero-result help, built from the category ontology and this browser's recent searches:
      no extra API calls, so no Taobao cost. */
