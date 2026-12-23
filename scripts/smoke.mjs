@@ -97,6 +97,23 @@ await check('shop the department link', async () => {
   return 'searches naming a department link to it';
 });
 
+await check('result counts read naturally', async () => {
+  // "1 product on this page", never "1 products"; large Taobao totals get thousands separators.
+  const js = await get('/assets/app.js');
+  const win = {};
+  new Function('window', 'document', js)(win, { addEventListener() {} });
+  const G = win.GAC;
+  assert(G && G.resultsCount && G.plural, 'app.js does not expose resultsCount/plural');
+  for (const [shown, total, want] of [[1, 1, '1 product on this page'], [1, 0, '1 product on this page'], [2, undefined, '2 products on this page'], [40, 12345, '12,345 products'], [40, 40, '40 products on this page'], [0, 0, '']]) {
+    const got = G.resultsCount(shown, total);
+    assert(got === want, `resultsCount(${shown}, ${total}) gave "${got}", not "${want}"`);
+  }
+  assert(G.plural(1, 'suggestion') === '1 suggestion' && G.plural(3, 'suggestion') === '3 suggestions', 'suggestion count not pluralised');
+  const shop = await get('/assets/shop.js');
+  assert(/G\.resultsCount\(r\.items\.length, r\.total\)/.test(shop) && !/products on this page/.test(shop), 'search page does not use resultsCount');
+  return 'singular and plural counts';
+});
+
 await check('department icons', async () => {
   // Each department names its pictogram in the ontology; app.js draws it as inline SVG (no images, no API calls).
   const js = await get('/assets/app.js');

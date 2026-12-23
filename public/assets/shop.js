@@ -55,7 +55,7 @@
       document.title = (browsing ? r.category.en : p.q + (within ? ' in ' + within.en : '')) + ' · Global-AccessChina';
       document.getElementById('results-title').textContent = title;
       document.getElementById('results-count').textContent = r.items.length
-        ? (r.total && r.total > r.items.length ? r.total.toLocaleString() + ' products' : r.items.length + ' products on this page') + (r.sample ? ' (sample catalogue)' : '')
+        ? G.resultsCount(r.items.length, r.total) + (r.sample ? ' (sample catalogue)' : '')
         : '';
       crumbs(p, browsing ? r.category : within, browsing);
       filterChips(p, browsing ? r.category : within);

@@ -231,6 +231,13 @@
       labels present in the query ("black trainers" -> Trainers). Most specific label wins; no fuzzy
       guesses, so a link only appears when we are sure. Runs in the browser: no Taobao calls. */
   var LABEL_FILLER = { and: 1, the: 1, of: 1, for: 1, with: 1 };
+  /* "1 product", "2 products": counts shown to shoppers and screen readers. */
+  function plural(n, one, many) { return Number(n).toLocaleString('en-GB') + ' ' + (n === 1 ? one : (many || one + 's')); }
+  /* Results line: Taobao's total when it is larger than this page, else the count on this page. */
+  function resultsCount(shown, total) {
+    if (!shown) return '';
+    return total && total > shown ? plural(total, 'product') : plural(shown, 'product') + ' on this page';
+  }
   function departmentFor(q, deps) {
     var typed = words(q).map(stem);
     if (!typed.length) return null;
@@ -296,7 +303,7 @@
       list.hidden = false;
       input.setAttribute('aria-expanded', 'true');
       var n = items.filter(function (it) { return it.kind !== 'clear'; }).length;
-      status.textContent = n + ' suggestion' + (n === 1 ? '' : 's') + '. Use up and down arrows to choose.';
+      status.textContent = plural(n, 'suggestion') + '. Use up and down arrows to choose.';
     }
     input.addEventListener('input', render);
     input.addEventListener('focus', render);
@@ -555,6 +562,6 @@
   };
 
   window.GAC = { h: h, api: api, activeFilters: activeFilters, scopeOptions: scopeOptions, listPrefs: listPrefs, viewed: viewed, notices: notices, money: money, qs: qs, cart: cart, config: config, productCard: productCard, showError: showError, categories: categories, excludedCategories: excludedCategories, categoryUrl: categoryUrl, thumb: thumb,
-    closestCategories: closestCategories, departmentFor: departmentFor, excludedFor: excludedFor, recentSearches: recent.read, clearRecentSearches: recent.clear, suggestFor: suggestFor, deptIcon: deptIcon, iconPath: iconPath, DEPT_ICONS: DEPT_ICONS };
+    closestCategories: closestCategories, departmentFor: departmentFor, plural: plural, resultsCount: resultsCount, excludedFor: excludedFor, recentSearches: recent.read, clearRecentSearches: recent.clear, suggestFor: suggestFor, deptIcon: deptIcon, iconPath: iconPath, DEPT_ICONS: DEPT_ICONS };
   document.addEventListener('DOMContentLoaded', function () { header(); footer(); });
 })();

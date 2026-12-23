@@ -12,7 +12,7 @@ works on a phone first; accessible (labels, keyboard, contrast); no fake reviews
 - [x] Recently viewed products row on home and product pages (stored in the browser) (2026-12-19)
 - [x] "Clear recent searches" row under the recent searches in the suggestions list: tap or arrow keys + Enter, announced to screen readers, also removes them from the zero-result help (2026-12-21)
 - [x] "Shop the department" link above search results when the search names a department or subcategory outright (whole words, plural-insensitive, from the ontology; no API calls), e.g. "red dresses" → Dresses (2026-12-22)
-- [ ] Results count says "1 products on this page": use the singular for one product
+- [x] Results count reads "1 product on this page" (singular), with thousands separators on large Taobao totals; one shared count helper also used for the search-suggestions announcement (2026-12-23)
 - [ ] Searches for a single word like "kitchen", "phone" or "hair" offer no department link because those department labels are compound ("Kitchen appliances", "Phones and accessories"); add the plain words as alt labels in taxonomy.ts where they clearly mean one department
 - [ ] Phone results page: the department list and price form sit above the products, so shoppers scroll a full screen before the first result; collapse them into a "Filters" button/sheet on phones
 - [ ] Typo-tolerant search: when Taobao returns nothing, offer a one-tap search for the corrected spelling (needs a cached word list from the ontology labels)
@@ -34,6 +34,7 @@ works on a phone first; accessible (labels, keyboard, contrast); no fake reviews
 - [ ] Clear option pickers: show sold-out options greyed and explain why
 
 ## Buy
+- [ ] Header cart link is read to screen readers as "Cart (2)": give it an accessible name like "Cart, 2 items" (use G.plural) and announce changes
 - [ ] Cart badge updates instantly and shows a short "Added" toast
 - [ ] Cart page: changing a quantity or removing an item redraws the whole page, wiping the name, email and phone already typed and losing keyboard focus; redraw only the items and total
 - [ ] Cart page: switching quickly between sea and air can show the slower answer last; ignore out-of-date quotes
