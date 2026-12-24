@@ -126,6 +126,15 @@ const DEPARTMENTS: Dept[] = [
  * so search suggestions can map "sneakers" to Trainers or "weave" to Hair bundles.
  */
 const ALT_LABELS: Record<string, string[]> = {
+  // Departments: the plain word a shopper types for the whole department ("kitchen", "phone", "hair"),
+  // only where it clearly means that one department. More specific labels below still win.
+  women: ['ladies', 'womenswear'], men: ['menswear'], underwear: ['underwear', 'nightwear'], shoes: ['footwear'],
+  bags: ['bag'], accessories: ['accessories'], beauty: ['hair', 'beauty', 'cosmetics'],
+  phones: ['phone', 'mobile', 'smartphone'], computers: ['computer', 'laptop'], appliances: ['appliances'],
+  home: ['home', 'homeware'], kitchen: ['kitchen', 'dining'], baby: ['baby', 'kids', 'children'],
+  sports: ['sports', 'outdoors'], auto: ['car', 'motorbike', 'motorcycle'], tools: ['tools', 'diy'], solar: ['solar'],
+  agri: ['agriculture', 'farming'], 'farm-machinery': ['machinery', 'farm machine'], pets: ['pet', 'dog', 'cat'],
+  gifts: ['gift', 'party', 'craft'],
   'women-dresses': ['gown', 'maxi'], 'women-jeans': ['pants', 'leggings'], 'men-jeans': ['pants', 'chinos'],
   'men-hoodies': ['jumper', 'sweater'], 'men-tshirts': ['tee', 'polo'], 'men-suits': ['tuxedo'],
   'underwear-bras': ['lingerie', 'bralette'], 'underwear-pyjamas': ['pajamas', 'robe'],
@@ -141,7 +150,8 @@ const ALT_LABELS: Record<string, string[]> = {
   'comp-keyboards': ['mouse'], 'comp-storage': ['flash drive', 'hard drive', 'ssd', 'memory card'], 'comp-networking': ['router', 'wifi'],
   'app-kitchen': ['kettle', 'rice cooker', 'microwave'], 'app-blenders': ['blender', 'juicer', 'mixer'], 'app-cleaning': ['vacuum cleaner', 'mop'],
   'home-bedding': ['bedsheet', 'duvet', 'pillow'], 'home-lighting': ['led', 'lamp', 'bulb'], 'home-rugs': ['carpet', 'doormat'],
-  'kitchen-cookware': ['frying pan', 'wok', 'pot'], 'kitchen-cups': ['flask', 'tumbler', 'water bottle'],
+  'kitchen-cookware': ['frying pan', 'wok', 'pot', 'cookware'], 'comp-laptop-acc': ['laptop bag', 'laptop stand'],
+  'acc-hair': ['hair clip', 'scrunchie', 'headband'], 'agri-garden-tools': ['farm tools', 'garden tools'], 'kitchen-cups': ['flask', 'tumbler', 'water bottle'],
   'baby-toys': ['lego', 'doll', 'puzzle'], 'baby-care': ['nappies', 'diapers', 'stroller', 'pram'],
   'sports-fitness': ['gym', 'dumbbells', 'treadmill'], 'sports-football': ['soccer', 'jersey', 'boots'], 'sports-cycling': ['bicycle', 'bike'],
   'auto-electronics': ['dash cam', 'dashcam', 'car charger'], 'tools-security': ['cctv', 'camera', 'doorbell'], 'tools-power': ['drill', 'grinder'],
