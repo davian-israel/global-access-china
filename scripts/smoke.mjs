@@ -87,7 +87,10 @@ await check('shop the department link', async () => {
   for (const [q, id] of [['black trainers', 'shoes-trainers'], ['Sneakers', 'shoes-trainers'], ['solar panels 200w', 'solar-panels'], ['blenders', 'app-blenders'], ['lace frontal wig', 'beauty-wigs-lace'], ['red dresses', 'women-dresses'],
     // One plain word for a whole department (ontology altLabels), while more specific labels still win.
     ['kitchen', 'kitchen'], ['phone', 'phones'], ['phones', 'phones'], ['hair', 'beauty'], ['solar', 'solar'], ['dog', 'pets'],
-    ['kitchen appliances', 'app-kitchen'], ['phone case', 'phones-cases'], ['hair dryer', 'app-hairdryers'], ['laptop bag', 'comp-laptop-acc']]) {
+    ['kitchen appliances', 'app-kitchen'], ['phone case', 'phones-cases'], ['hair dryer', 'app-hairdryers'], ['laptop bag', 'comp-laptop-acc'],
+    // Kids' shoes and furniture concepts: the shoe or furniture word wins over "baby" or "kids" alone.
+    ['baby shoes', 'shoes-kids'], ['kids shoes', 'shoes-kids'], ['school shoes', 'shoes-kids'], ['shoes', 'shoes'], ['baby', 'baby'],
+    ['office chair', 'home-furniture'], ['sofa', 'home-furniture'], ['dining table', 'home-furniture'], ['desk lamp', 'home-lighting']]) {
     const d = G.departmentFor(q, deps);
     assert(d?.id === id, `"${q}" offers ${d?.id || 'nothing'}, not ${id}`);
   }

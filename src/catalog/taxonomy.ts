@@ -41,6 +41,7 @@ const DEPARTMENTS: Dept[] = [
   { id: 'shoes', icon: 'shoe', en: 'Shoes', zh: '鞋靴', hint: 'Trainers, heels, sandals, boots', subs: [
     ['shoes-women', "Women's shoes", '女鞋'], ['shoes-men', "Men's shoes", '男鞋'], ['shoes-trainers', 'Trainers', '运动鞋'],
     ['shoes-heels', 'Heels', '高跟鞋'], ['shoes-sandals', 'Sandals', '凉鞋'], ['shoes-boots', 'Boots', '靴子'], ['shoes-slippers', 'Slippers and slides', '拖鞋'],
+    ['shoes-kids', "Kids' shoes", '童鞋'],
   ] },
   { id: 'bags', icon: 'bag', en: 'Bags and luggage', zh: '箱包', hint: 'Handbags, backpacks, suitcases', subs: [
     ['bags-handbags', 'Handbags', '女包'], ['bags-backpacks', 'Backpacks', '双肩包'], ['bags-crossbody', 'Crossbody bags', '斜挎包'],
@@ -73,6 +74,8 @@ const DEPARTMENTS: Dept[] = [
     ['home-bedding', 'Bedding', '床上用品'], ['home-curtains', 'Curtains', '窗帘'], ['home-storage', 'Storage and organisers', '收纳'],
     ['home-decor', 'Home decor', '家居饰品 摆件'], ['home-lighting', 'Lighting', '灯具 LED灯'], ['home-rugs', 'Rugs and mats', '地毯 地垫'],
     ['home-bathroom', 'Bathroom', '浴室用品'], ['home-cleaning', 'Cleaning supplies', '清洁用品'],
+    // Sea freight is priced by volume, so furniture ships; flat-pack and folding pieces cost least.
+    ['home-furniture', 'Furniture', '家具', '家具 椅子 桌子'],
   ] },
   { id: 'kitchen', icon: 'pot', en: 'Kitchen and dining', zh: '厨房餐饮', hint: 'Cookware, tableware, cups', subs: [
     ['kitchen-cookware', 'Pots and pans', '锅具'], ['kitchen-tableware', 'Plates and bowls', '餐具'], ['kitchen-tools', 'Kitchen tools', '厨房用品'],
@@ -149,6 +152,8 @@ const ALT_LABELS: Record<string, string[]> = {
   'phones-powerbanks': ['portable charger'], 'phones-smartwatches': ['fitness tracker', 'smart ring'], 'phones-holders': ['selfie stick', 'ring light'],
   'comp-keyboards': ['mouse'], 'comp-storage': ['flash drive', 'hard drive', 'ssd', 'memory card'], 'comp-networking': ['router', 'wifi'],
   'app-kitchen': ['kettle', 'rice cooker', 'microwave'], 'app-blenders': ['blender', 'juicer', 'mixer'], 'app-cleaning': ['vacuum cleaner', 'mop'],
+  'shoes-kids': ['baby shoes', 'kids shoes', 'children shoes', 'school shoes', 'toddler shoes'],
+  'home-furniture': ['furniture', 'sofa', 'chair', 'office chair', 'gaming chair', 'table', 'desk', 'wardrobe', 'shelf', 'bookshelf', 'bed frame'],
   'home-bedding': ['bedsheet', 'duvet', 'pillow'], 'home-lighting': ['led', 'lamp', 'bulb'], 'home-rugs': ['carpet', 'doormat'],
   'kitchen-cookware': ['frying pan', 'wok', 'pot', 'cookware'], 'comp-laptop-acc': ['laptop bag', 'laptop stand'],
   'acc-hair': ['hair clip', 'scrunchie', 'headband'], 'agri-garden-tools': ['farm tools', 'garden tools'], 'kitchen-cups': ['flask', 'tumbler', 'water bottle'],
