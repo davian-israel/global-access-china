@@ -98,9 +98,15 @@ export class CatalogService {
     const parent = c.broader ? category(c.broader) : null;
     return {
       ...res,
-      category: { id: c.id, en: c.en, zh: c.zh, parent: parent ? { id: parent.id, en: parent.en } : null },
-      subcategories: narrower(c.broader ?? c.id).map((x) => ({ id: x.id, en: x.en })),
+      category: { id: c.id, en: c.en, zh: c.zh, parent: parent ? { id: parent.id, en: parent.en, ...this.stocked(parent.id) } : null },
+      subcategories: narrower(c.broader ?? c.id).map((x) => ({ id: x.id, en: x.en, ...this.stocked(x.id) })),
     };
+  }
+
+  /** Preview mode only: whether the sample catalogue has anything in this concept, so an empty
+   *  department page can point to one that isn't. Live mode adds nothing (no counts, no calls). */
+  private stocked(id: string): { hasProducts?: boolean } {
+    return this.isSample ? { hasProducts: (this.source as unknown as SampleSource).hasProducts(id) } : {};
   }
 
   /** Home page rows: a few products from each featured category (cached like any search). */

@@ -77,6 +77,28 @@ await check('zero-result help', async () => {
   return `typos map to departments; ${featured} featured`;
 });
 
+await check('empty department offers a way on', async () => {
+  const shop = await get('/assets/shop.js');
+  assert(/function wayOn/.test(shop) && /data-way-on/.test(shop) && /See all /.test(shop), 'empty department page has no way on');
+  if (live) return 'shop.js offers parent and nearby departments'; // live browse is billed: skip the API part
+  // Preview: find an empty subcategory whose department has sample products; its page must point to them.
+  for (const d of deps) {
+    const dep = await get('/api/catalog/browse/' + d.id);
+    const empty = dep.subcategories.find((s) => s.hasProducts === false);
+    if (!dep.items.length || !empty) continue;
+    const r = await get('/api/catalog/browse/' + empty.id);
+    assert(r.sample && r.items.length === 0, `${empty.id} says it is empty but has products`);
+    assert(r.category.parent && r.category.parent.id === d.id && r.category.parent.hasProducts === true, `${empty.id} page does not say ${d.id} has products`);
+    const near = r.subcategories.filter((s) => s.id !== empty.id && s.hasProducts);
+    for (const s of near) {
+      const b = await get('/api/catalog/browse/' + s.id);
+      assert(b.items.length > 0, `${s.id} says it has products but is empty`);
+    }
+    return `${empty.id} → ${d.id}` + (near.length ? ' + ' + near.map((s) => s.id).join(', ') : '');
+  }
+  throw new Error('no department with both stocked and empty sample subcategories to test');
+});
+
 await check('shop the department link', async () => {
   // A search that names a department outright offers its page above the results; built from the ontology, no API calls.
   const js = await get('/assets/app.js');

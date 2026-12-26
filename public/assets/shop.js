@@ -100,6 +100,8 @@
       box.appendChild(h('div', null, h('button', { type: 'button', class: 'btn ghost', text: 'Remove price filter',
         onclick: function () { go({ min: '', max: '', page: 1 }); } })));
     }
+    var way = !p.q && r.category ? wayOn(r) : null;
+    if (way) box.appendChild(way);
     var extra = h('div', { class: 'stack', style: 'gap:16px' });
     box.appendChild(extra);
     box.appendChild(h('a', { href: '/shop.html', text: 'Browse all departments' }));
@@ -115,7 +117,7 @@
         extra.appendChild(recBox);
         document.addEventListener('gac:recent-cleared', function () { recBox.remove(); }, { once: true });
       }
-      if (!near.length) {
+      if (!near.length && !(way && way.childNodes.length)) { // nearby links already shown: keep the page short
         var featured = [];
         deps.forEach(function (d) {
           if (d.featured) featured.push({ href: G.categoryUrl(d.id), text: d.en });
@@ -125,6 +127,24 @@
       }
     });
     return box;
+  }
+
+  /* An empty department page never ends the journey: offer the whole parent department and the
+     nearby subcategories. In the preview, only ones that have sample products (the browse
+     response says which); live, all of them. Built from the browse response: no extra calls. */
+  function wayOn(r) {
+    var cat = r.category, parent = cat.parent;
+    var full = function (x) { return x.hasProducts !== false; };
+    var wrap = h('div', { class: 'stack', style: 'gap:16px', 'data-way-on': cat.id });
+    if (parent && full(parent)) {
+      wrap.appendChild(h('div', null, h('a', { class: 'btn', href: G.categoryUrl(parent.id), text: 'See all ' + parent.en.toLowerCase() })));
+    }
+    var near = (r.subcategories || []).filter(function (s) { return s.id !== cat.id && full(s); });
+    if (near.length) {
+      wrap.appendChild(chipGroup(parent ? 'More in ' + parent.en : 'Shop ' + cat.en + ' by category',
+        near.map(function (s) { return { href: G.categoryUrl(s.id), text: s.en }; })));
+    }
+    return wrap;
   }
 
   /* Removable chips for the filters in use, so a shopper on a phone sees and undoes them

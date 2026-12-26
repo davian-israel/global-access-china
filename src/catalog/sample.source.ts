@@ -124,6 +124,11 @@ export class SampleSource implements ProductSource {
     };
   }
 
+  /** Whether any sample product sits in this ontology concept (or one narrower). Preview mode only. */
+  hasProducts(catId: string) {
+    return SAMPLES.some((s) => inCategory(s.sourceId, catId));
+  }
+
   categoryOf(sourceId: string) {
     return SAMPLE_CATEGORY[sourceId] ?? null;
   }
