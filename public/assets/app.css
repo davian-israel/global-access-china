@@ -140,6 +140,7 @@ footer.site .wrap{padding:36px 20px;display:flex;flex-wrap:wrap;gap:28px;justify
 .tile strong{font-size:15px}
 .tile-icon{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:12px;background:var(--green-soft);color:var(--green-dark)}
 .tile:hover .tile-icon{background:var(--green);color:#fff}
+.tile-empty{background:#fafafa;border-style:dashed}.tile-empty .tile-icon{background:#eee;color:var(--muted,#666)}
 .megahead{display:inline-flex;align-items:center;gap:8px}
 .megahead .dicon{flex:none;color:var(--green-dark)}
 @media (max-width:520px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.tile{padding:12px;min-height:0}.tile-icon{width:40px;height:40px}}

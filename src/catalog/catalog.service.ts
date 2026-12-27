@@ -109,6 +109,14 @@ export class CatalogService {
     return this.isSample ? { hasProducts: (this.source as unknown as SampleSource).hasProducts(id) } : {};
   }
 
+  /** The department tree for menus. In the preview each department and subcategory says whether
+   *  the sample catalogue has anything in it, so featured links and home tiles can skip or mark
+   *  empty ones. Live mode returns the tree unchanged (no counts, no Taobao calls). */
+  departments<T extends { id: string; children: { id: string }[] }>(deps: T[]): T[] {
+    if (!this.isSample) return deps;
+    return deps.map((d) => ({ ...d, ...this.stocked(d.id), children: d.children.map((c) => ({ ...c, ...this.stocked(c.id) })) }));
+  }
+
   /** Home page rows: a few products from each featured category (cached like any search). */
   async home() {
     const rows = [];

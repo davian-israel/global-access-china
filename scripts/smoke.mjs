@@ -77,6 +77,31 @@ await check('zero-result help', async () => {
   return `typos map to departments; ${featured} featured`;
 });
 
+await check('preview hides empty featured links', async () => {
+  const shop = await get('/assets/shop.js'), home = await get('/assets/home.js');
+  assert(/featured && x\.hasProducts !== false/.test(shop), 'shop.js still offers featured departments with nothing behind them');
+  assert(/Not in the preview yet/.test(home) && /data-empty/.test(home), 'home tiles do not mark empty preview departments');
+  const cats = await get('/api/catalog/categories');
+  const all = cats.departments.flatMap((d) => [d, ...d.children]);
+  if (live) {
+    assert(all.every((c) => c.hasProducts === undefined), 'live category list carries preview-only hasProducts');
+    return 'live: no preview flags';
+  }
+  assert(all.every((c) => typeof c.hasProducts === 'boolean'), 'preview category list is missing hasProducts');
+  const offered = all.filter((c) => c.featured && c.hasProducts);
+  assert(offered.length >= 4, `only ${offered.length} stocked featured departments to offer`);
+  for (const c of offered) {
+    const b = await get('/api/catalog/browse/' + c.id);
+    assert(b.items.length > 0, `${c.id} offered as featured but is empty`);
+  }
+  const hidden = all.filter((c) => c.featured && !c.hasProducts).map((c) => c.id);
+  for (const id of hidden) {
+    const b = await get('/api/catalog/browse/' + id);
+    assert(b.items.length === 0, `${id} hidden from featured but has products`);
+  }
+  return `${offered.length} featured offered` + (hidden.length ? `, hidden: ${hidden.join(', ')}` : '');
+});
+
 await check('empty department offers a way on', async () => {
   const shop = await get('/assets/shop.js');
   assert(/function wayOn/.test(shop) && /data-way-on/.test(shop) && /See all /.test(shop), 'empty department page has no way on');

@@ -118,10 +118,11 @@
         document.addEventListener('gac:recent-cleared', function () { recBox.remove(); }, { once: true });
       }
       if (!near.length && !(way && way.childNodes.length)) { // nearby links already shown: keep the page short
-        var featured = [];
+        var featured = []; // in the preview, skip featured departments with no sample products
+        var offer = function (x) { return x.featured && x.hasProducts !== false; };
         deps.forEach(function (d) {
-          if (d.featured) featured.push({ href: G.categoryUrl(d.id), text: d.en });
-          d.children.forEach(function (c) { if (c.featured) featured.push({ href: G.categoryUrl(c.id), text: c.en }); });
+          if (offer(d)) featured.push({ href: G.categoryUrl(d.id), text: d.en });
+          d.children.forEach(function (c) { if (offer(c)) featured.push({ href: G.categoryUrl(c.id), text: c.en }); });
         });
         if (featured.length) extra.appendChild(chipGroup('Featured departments', featured));
       }

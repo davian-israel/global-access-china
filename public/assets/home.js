@@ -16,8 +16,13 @@
     var tiles = document.getElementById('dept-tiles');
     G.categories().then(function (deps) {
       tiles.textContent = '';
-      deps.forEach(function (d) {
-        tiles.appendChild(h('a', { class: 'tile', href: G.categoryUrl(d.id) }, h('span', { class: 'tile-icon' }, G.deptIcon(d.icon, 26)), h('strong', { text: d.en }), h('span', { class: 'small muted', text: d.hint || '' })));
+      // Preview only: departments with sample products come first; empty ones say so plainly
+      // (they open a page that points to nearby departments). Live mode has no hasProducts field.
+      var empty = function (d) { return d.hasProducts === false; };
+      deps.filter(function (d) { return !empty(d); }).concat(deps.filter(empty)).forEach(function (d) {
+        var hint = empty(d) ? 'Not in the preview yet' : d.hint || '';
+        tiles.appendChild(h('a', { class: 'tile' + (empty(d) ? ' tile-empty' : ''), href: G.categoryUrl(d.id), 'data-empty': empty(d) ? '1' : null },
+          h('span', { class: 'tile-icon' }, G.deptIcon(d.icon, 26)), h('strong', { text: d.en }), h('span', { class: 'small muted', text: hint })));
       });
     });
 

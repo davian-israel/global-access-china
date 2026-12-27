@@ -20,7 +20,7 @@ export class CatalogController {
 
   @Get('categories')
   categories() {
-    return { departments: tree(), excluded: EXCLUDED };
+    return { departments: this.catalog.departments(tree()), excluded: EXCLUDED };
   }
 
   @Get('browse/:id')
