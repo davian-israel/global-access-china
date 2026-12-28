@@ -147,10 +147,10 @@
     var hits = [];
     deps.forEach(function (d) {
       var s = scorer([d.en].concat(d.alt || []));
-      if (s) hits.push({ kind: 'cat', id: d.id, text: d.en, sub: 'Department', score: s + 0.5 });
+      if (s) hits.push({ kind: 'cat', id: d.id, text: d.en, sub: 'Department', score: s + 0.5, empty: d.hasProducts === false });
       d.children.forEach(function (c) {
         var cs = scorer([c.en].concat(c.alt || []));
-        if (cs) hits.push({ kind: 'cat', id: c.id, text: c.en, sub: 'in ' + d.en, score: cs });
+        if (cs) hits.push({ kind: 'cat', id: c.id, text: c.en, sub: 'in ' + d.en, score: cs, empty: c.hasProducts === false });
       });
     });
     return hits.sort(function (a, b) { return b.score - a.score; });
@@ -208,14 +208,16 @@
     return best;
   }
 
-  /** "Did you mean": the departments closest to a search, exact word matches first, then near spellings. */
+  /** "Did you mean": the departments closest to a search, exact word matches first, then near spellings.
+      In the preview, departments with no sample products are skipped (hasProducts === false comes
+      from the cached category list; live mode has no such field, so nothing is skipped). */
   function closestCategories(q, deps, n) {
     var typed = words(q).filter(function (t) { return t.length > 1; });
     if (!typed.length) return [];
     var hits = rankConcepts(deps, function (labels) { return matchScore(typed, labels); });
     if (!hits.length) hits = rankConcepts(deps, function (labels) { return fuzzyScore(typed, labels); });
     var seen = {};
-    return hits.filter(function (x) { if (seen[x.id]) return false; seen[x.id] = true; return true; }).slice(0, n || 5);
+    return hits.filter(function (x) { if (x.empty || seen[x.id]) return false; seen[x.id] = true; return true; }).slice(0, n || 5);
   }
 
   /* Plural-insensitive word stem: "dresses" -> "dress", "watches" -> "watch", "shoes" -> "shoe", "batteries" -> "battery". */
@@ -330,13 +332,16 @@
 
   /* On a department page (or a search inside one) the header search stays inside that
      department by default, like Amazon's search box; "All departments" is one tap away.
-     Built from the ontology already loaded for the menu: no extra API calls. */
+     Built from the ontology already loaded for the menu: no extra API calls. In the preview, a
+     department with no sample products is not offered (searching it can only find nothing), and
+     the box falls back to the parent department or to all departments. */
   function scopeOptions(id, deps) {
     var out = [{ value: '', text: 'All departments' }];
+    var full = function (x) { return x.hasProducts !== false; };
     deps.forEach(function (d) {
       var sub = d.children.filter(function (c) { return c.id === id; })[0];
-      if (d.id === id || sub) out.push({ value: d.id, text: d.en });
-      if (sub) out.push({ value: sub.id, text: sub.en });
+      if ((d.id === id || sub) && full(d)) out.push({ value: d.id, text: d.en });
+      if (sub && full(sub)) out.push({ value: sub.id, text: sub.en });
     });
     return out.length > 1 ? out : [];
   }
@@ -353,7 +358,7 @@
       var opts = scopeOptions(id, deps);
       if (!opts.length) return;
       opts.forEach(function (o) { sel.appendChild(h('option', { value: o.value, text: o.text })); });
-      sel.value = id;
+      sel.value = opts.some(function (o) { return o.value === id; }) ? id : opts[opts.length - 1].value;
       sel.hidden = false;
       sel.parentNode && sel.parentNode.classList.add('scoped');
       sync();

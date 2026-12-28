@@ -42,6 +42,10 @@ await check('categories', async () => {
   return `${deps.length} departments, ${deps.reduce((s, d) => s + d.children.length, 0)} subcategories`;
 });
 
+// The ontology as the live site sends it (no preview-only hasProducts), for checks of the shipped
+// browser code that must not depend on which sample products exist.
+const ontologyOnly = () => deps.map(({ hasProducts, ...d }) => ({ ...d, children: d.children.map(({ hasProducts: _h, ...c }) => c) }));
+
 await check('search suggestions ontology', async () => {
   // Suggestions are built in the browser from these labels, so they cost no Taobao calls.
   const all = deps.flatMap((d) => [d, ...d.children]);
@@ -64,7 +68,7 @@ await check('zero-result help', async () => {
   const G = win.GAC;
   assert(G && G.closestCategories, 'app.js does not expose closestCategories');
   for (const [q, id] of [['sneekers', 'shoes-trainers'], ['blendr', 'app-blenders'], ['lace frontal wig', 'beauty-wigs-lace'], ['solar panel', 'solar-panels']]) {
-    const ids = G.closestCategories(q, deps, 5).map((c) => c.id);
+    const ids = G.closestCategories(q, ontologyOnly(), 5).map((c) => c.id);
     assert(ids[0] === id, `"${q}" suggests ${ids.join(', ') || 'nothing'} first, not ${id}`);
   }
   const cats = await get('/api/catalog/categories');
@@ -75,6 +79,46 @@ await check('zero-result help', async () => {
   const shop = await get('/assets/shop.js');
   assert(/function noResults/.test(shop) && /Remove price filter/.test(shop), 'search page has no zero-result help');
   return `typos map to departments; ${featured} featured`;
+});
+
+await check('preview skips empty departments in "Did you mean" and search scope', async () => {
+  // Both are built in the browser from the cached category list: test the shipped code, no Taobao calls.
+  const js = await get('/assets/app.js');
+  const win = {};
+  new Function('window', 'document', js)(win, { addEventListener() {} });
+  const G = win.GAC;
+  const all = deps.flatMap((d) => [d, ...d.children]);
+  const byId = Object.fromEntries(all.map((c) => [c.id, c]));
+  const queries = ['sneekers', 'boots', 'wig', 'blendr', 'solar panel', 'dress', 'phone case', 'sofa', 'fertiliser', 'baby shoes'];
+  let offered = 0;
+  for (const q of queries) {
+    const near = G.closestCategories(q, deps, 5);
+    offered += near.length;
+    const bad = near.filter((c) => byId[c.id].hasProducts === false).map((c) => c.id);
+    assert(!bad.length, `"${q}": Did you mean offers empty ${bad}`);
+  }
+  let scoped = 0;
+  for (const d of deps) {
+    for (const c of [d, ...d.children]) {
+      const opts = G.scopeOptions(c.id, deps).map((o) => o.value);
+      const bad = opts.filter((v) => v && byId[v].hasProducts === false);
+      assert(!bad.length, `search scope on ${c.id} offers empty ${bad}`);
+      if (c.hasProducts !== false) assert(opts.includes(c.id), `search scope on stocked ${c.id} does not offer it: ${opts}`);
+      if (opts.length) scoped += 1;
+    }
+  }
+  if (live) {
+    // Live: nothing is marked empty, so every concept keeps its scope and near matches.
+    assert(scoped === all.length, `live search scope missing on ${all.length - scoped} departments`);
+    assert(G.closestCategories('sneekers', deps, 5)[0]?.id === 'shoes-trainers', 'live "sneekers" lost Trainers');
+    return `${offered} suggestions, scope on all ${scoped} departments`;
+  }
+  const emptyCount = all.filter((c) => c.hasProducts === false).length;
+  assert(emptyCount > 0, 'sample catalogue has no empty departments to test');
+  assert(offered > 0, 'Did you mean offered nothing at all in the preview');
+  const app = await get('/assets/app.js');
+  assert(/sel\.value = opts\.some/.test(app), 'scope menu still selects a department it did not offer');
+  return `${offered} suggestions, none empty; ${emptyCount} empty departments never offered as a scope`;
 });
 
 await check('preview hides empty featured links', async () => {
@@ -315,10 +359,10 @@ await check('search inside a department', async () => {
   new Function('window', 'document', js)(win, { addEventListener() {} });
   const G = win.GAC;
   assert(G && G.scopeOptions, 'app.js does not expose scopeOptions');
-  const opts = G.scopeOptions('shoes-trainers', deps).map((o) => o.value);
+  const opts = G.scopeOptions('shoes-trainers', ontologyOnly()).map((o) => o.value);
   assert(opts.join() === ',shoes,shoes-trainers', `scope options for a subcategory were ${opts}`);
-  assert(G.scopeOptions('shoes', deps).map((o) => o.value).join() === ',shoes', 'scope options for a department wrong');
-  assert(!G.scopeOptions('nope', deps).length, 'unknown department offered as a scope');
+  assert(G.scopeOptions('shoes', ontologyOnly()).map((o) => o.value).join() === ',shoes', 'scope options for a department wrong');
+  assert(!G.scopeOptions('nope', ontologyOnly()).length, 'unknown department offered as a scope');
   const chip = G.activeFilters({ q: 'boots', c: 'shoes', sort: '', min: '', max: '' }, { id: 'shoes', en: 'Shoes', parent: null });
   assert(chip.length === 1 && chip[0].label === 'In Shoes' && chip[0].remove.c === '', `search-within chip ${JSON.stringify(chip)}`);
   const shop = await get('/assets/shop.js');
