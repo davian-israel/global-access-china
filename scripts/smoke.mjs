@@ -81,6 +81,38 @@ await check('zero-result help', async () => {
   return `typos map to departments; ${featured} featured`;
 });
 
+await check('preview search suggestions skip empty departments', async () => {
+  // Typeahead runs in the browser from the cached category list: test the shipped code, no Taobao calls.
+  const js = await get('/assets/app.js');
+  const win = {};
+  new Function('window', 'document', 'localStorage', js)(win, { addEventListener() {} }, { getItem: () => null, setItem() {}, removeItem() {} });
+  const G = win.GAC;
+  const all = deps.flatMap((d) => [d, ...d.children.map((c) => ({ ...c, parent: d }))]);
+  const byId = Object.fromEntries(all.map((c) => [c.id, c]));
+  const cats = (q) => G.suggestFor(q, deps).filter((x) => x.kind === 'cat');
+  let typed = 0;
+  let swapped = 0;
+  for (const c of all) {
+    const got = cats(c.en);
+    typed += 1;
+    const bad = got.filter((x) => byId[x.id].hasProducts === false).map((x) => x.id);
+    assert(!bad.length, `typing "${c.en}" suggests empty ${bad}`);
+    assert(new Set(got.map((x) => x.id)).size === got.length, `typing "${c.en}" suggests a department twice`);
+    if (c.hasProducts !== false) assert(got.some((x) => x.id === c.id), `typing "${c.en}" does not suggest stocked ${c.id}`);
+    else if (c.parent && c.parent.hasProducts !== false) {
+      assert(got.some((x) => x.id === c.parent.id), `typing empty "${c.en}" does not offer its department ${c.parent.id}`);
+      swapped += 1;
+    }
+  }
+  if (live) {
+    assert(all.every((c) => c.hasProducts === undefined), 'live category list carries preview flags');
+    assert(cats('trainers').some((x) => x.id === 'shoes-trainers'), 'live "trainers" lost Trainers');
+    return `${typed} labels typed, every department suggested`;
+  }
+  assert(all.some((c) => c.hasProducts === false), 'sample catalogue has no empty departments to test');
+  return `${typed} labels typed, no empty department suggested, ${swapped} empty subcategories point to their department`;
+});
+
 await check('preview skips empty departments in "Did you mean" and search scope', async () => {
   // Both are built in the browser from the cached category list: test the shipped code, no Taobao calls.
   const js = await get('/assets/app.js');

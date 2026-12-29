@@ -150,7 +150,7 @@
       if (s) hits.push({ kind: 'cat', id: d.id, text: d.en, sub: 'Department', score: s + 0.5, empty: d.hasProducts === false });
       d.children.forEach(function (c) {
         var cs = scorer([c.en].concat(c.alt || []));
-        if (cs) hits.push({ kind: 'cat', id: c.id, text: c.en, sub: 'in ' + d.en, score: cs, empty: c.hasProducts === false });
+        if (cs) hits.push({ kind: 'cat', id: c.id, text: c.en, sub: 'in ' + d.en, score: cs, empty: c.hasProducts === false, parent: d });
       });
     });
     return hits.sort(function (a, b) { return b.score - a.score; });
@@ -166,7 +166,21 @@
     }
     rec.forEach(function (r) { if (out.length < 3 && r.toLowerCase().indexOf(q.trim().toLowerCase()) === 0 && r.toLowerCase() !== q.trim().toLowerCase()) out.push({ kind: 'recent', text: r }); });
     var hits = rankConcepts(deps, function (labels) { return matchScore(typed, labels); });
-    return out.concat(hits.slice(0, 7 - out.length));
+    return out.concat(stockedSuggestions(hits).slice(0, 7 - out.length));
+  }
+
+  /* In the preview, a department with no sample products would open an empty page, so it is not
+     suggested; an empty subcategory is swapped for its department when that has products ("boots"
+     -> Shoes). hasProducts comes from the cached category list; live mode has no such field, so
+     every suggestion is kept as it is. */
+  function stockedSuggestions(hits) {
+    var seen = {};
+    return hits.map(function (x) {
+      if (!x.empty) return x;
+      var p = x.parent;
+      if (!p || p.hasProducts === false) return null;
+      return { kind: 'cat', id: p.id, text: p.en, sub: 'Department (no ' + x.text + ' in the preview yet)', score: x.score };
+    }).filter(function (x) { if (!x || seen[x.id]) return false; seen[x.id] = true; return true; });
   }
 
   /** Levenshtein distance, giving up (returns max+1) once it is clearly above `max`. */
