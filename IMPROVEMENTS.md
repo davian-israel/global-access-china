@@ -19,8 +19,6 @@ works on a phone first; accessible (labels, keyboard, contrast); no fake reviews
 - [x] 2026-12-27 Sample catalogue: 12 whole departments have no sample products and Shoes and Agricultural supplies were featured: the preview now hides featured links with nothing behind them, and home tiles put stocked departments first and mark empty ones "Not in the preview yet" (category list carries hasProducts in preview only)
 - [x] 2026-12-28 Preview "Did you mean" chips skip departments with no sample products, and the header search-scope menu never offers an empty one (it falls back to the parent department or to all departments); from hasProducts in the cached category list, live mode unchanged
 - [x] 2026-12-29 Preview search suggestions (typeahead) never offer a department with no sample products; an empty subcategory is swapped for its stocked department ("T-shirts and tops" -> Women's clothing, labelled "no T-shirts and tops in the preview yet"). Live mode unchanged, no API calls
-- [ ] Typeahead in the preview: typing the name of one of the 12 wholly empty departments now shows no department suggestion at all; add a first row "Search all departments for <words>" so the list always offers a tap
-- [ ] Typeahead rows on narrow phones: the swapped-department note is long; check it truncates with an ellipsis rather than wrapping to three lines
 - [ ] Sample catalogue covers only 25 of 178 departments and subcategories, so most preview browsing ends on "nothing here yet"; until the Taobao key is on, consider a clearer preview banner on empty pages saying live search will fill them
 - [ ] Home page tiles: once the live catalogue is on, the "Not in the preview yet" marking disappears automatically; check the tile order then still puts the featured departments first
 - [ ] Department side list in the preview: mark or dim subcategories with no sample products (the browse response now carries hasProducts)
@@ -29,12 +27,15 @@ works on a phone first; accessible (labels, keyboard, contrast); no fake reviews
 - [ ] Typo-tolerant search: when Taobao returns nothing, offer a one-tap search for the corrected spelling (needs a cached word list from the ontology labels)
 - [ ] Phone home page: 21 department tiles in two columns run about five screens; show the 8 featured ones first with a "See all departments" button
 - [ ] Phone home page: the Recently viewed row sits below all 21 department tiles, so returning shoppers scroll ~5 screens to reach it; move it above the tiles (or do the featured-tiles item first)
+- [x] 2026-12-30 Typeahead always starts with "<words> in all departments" (search icon): one tap searches everything for exactly what was typed, clears any department scope, so typing an empty department's name (93 of 178 labels in the preview) no longer shows an empty list. Browser only, no API calls
+- [x] 2026-12-30 Checked: typeahead rows stay on one line on narrow phones (label truncates with an ellipsis, .lbl nowrap/min-width:0)
 - [ ] Department icons in the horizontal department strip and the results-page department list (icons now live in the ontology)
 - [ ] Product page: offer the product's department in the header search scope too (needs the product's ontology id in the product response)
 - [ ] Phone header: "Track" and "Cart" now sit beside the logo as text buttons; swap them for labelled icons (cart icon with a count badge) to free more room
 - [ ] Phone header: hide the header on scroll down and bring it back on scroll up (like Amazon) so results get the whole screen
 - [ ] Search box text is 15px, so iPhones zoom the page in when it is tapped: use 16px on phones for the search box (and check every other input)
 - [ ] Price filter inputs are 40px tall and the sort select is 40px: raise to 44px touch targets on phones to match the filter chips
+- [ ] Typeahead: the search-all row takes the top slot even when a department is an exact match ("Shoes"); consider putting an exact department match first and the search-all row second
 
 ## Decide
 - [ ] Product image zoom and swipeable gallery on phones

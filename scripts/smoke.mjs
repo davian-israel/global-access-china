@@ -113,6 +113,27 @@ await check('preview search suggestions skip empty departments', async () => {
   return `${typed} labels typed, no empty department suggested, ${swapped} empty subcategories point to their department`;
 });
 
+await check('typeahead always offers "search all departments"', async () => {
+  // Built in the browser from the cached category list: test the shipped code, no Taobao calls.
+  const js = await get('/assets/app.js');
+  const win = {};
+  new Function('window', 'document', 'localStorage', js)(win, { addEventListener() {} }, { getItem: () => null, setItem() {}, removeItem() {} });
+  const G = win.GAC;
+  const all = deps.flatMap((d) => [d, ...d.children]);
+  const queries = [...all.map((c) => c.en), 'zzqx blorp', '  red   dress  ', 'x'.repeat(200)];
+  let lone = 0;
+  for (const q of queries) {
+    const got = G.suggestFor(q, deps);
+    assert(got.length >= 1 && got.length <= 7, `"${q.slice(0, 20)}" gave ${got.length} rows`);
+    assert(got[0].kind === 'search' && got[0].text === q.trim().replace(/\s+/g, ' ').slice(0, 80), `"${q.slice(0, 20)}" first row is ${JSON.stringify(got[0])}`);
+    assert(got.filter((x) => x.kind === 'search').length === 1, `"${q.slice(0, 20)}" has more than one search-all row`);
+    if (got.length === 1) lone += 1;
+  }
+  assert(G.suggestFor('   ', deps).every((x) => x.kind !== 'search'), 'blank box offers a search-all row');
+  assert(/item\.kind === 'search'\) scope\.value = ''/.test(js), 'search-all row does not clear the department scope');
+  return `${queries.length} queries, every list starts with a search-all row (${lone} would otherwise be empty)`;
+});
+
 await check('preview skips empty departments in "Did you mean" and search scope', async () => {
   // Both are built in the browser from the cached category list: test the shipped code, no Taobao calls.
   const js = await get('/assets/app.js');

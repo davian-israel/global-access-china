@@ -166,7 +166,10 @@
     }
     rec.forEach(function (r) { if (out.length < 3 && r.toLowerCase().indexOf(q.trim().toLowerCase()) === 0 && r.toLowerCase() !== q.trim().toLowerCase()) out.push({ kind: 'recent', text: r }); });
     var hits = rankConcepts(deps, function (labels) { return matchScore(typed, labels); });
-    return out.concat(stockedSuggestions(hits).slice(0, 7 - out.length));
+    /* First row: search everything for exactly what was typed, so the list always offers a tap even
+       when no department matches (or, in the preview, every match is empty). Like Amazon's typeahead. */
+    var all = { kind: 'search', text: q.trim().replace(/\s+/g, ' ').slice(0, 80), sub: 'in all departments' };
+    return [all].concat(out, stockedSuggestions(hits).slice(0, 6 - out.length));
   }
 
   /* In the preview, a department with no sample products would open an empty page, so it is not
@@ -297,6 +300,8 @@
     function go(item) {
       if (item.kind === 'clear') { recent.clear(); close(); items = []; status.textContent = 'Recent searches cleared.'; return; }
       if (item.kind === 'cat') { location.href = categoryUrl(item.id); return; }
+      if (item.kind === 'search') scope.value = '';
+      if (!scope.value) scope.removeAttribute('name'); // form.submit() skips the submit handler
       input.value = item.text; recent.add(item.text); close(); form.submit();
     }
     function setActive(i) {
@@ -311,14 +316,15 @@
       if (!items.length) { close(); status.textContent = ''; return; }
       items.forEach(function (it, i) {
         var li = h('li', { id: 'q-opt-' + i, role: 'option', 'aria-selected': 'false', class: it.kind },
-          h('span', { class: 'ico', 'aria-hidden': 'true', text: { recent: '↺', clear: '×' }[it.kind] || '▦' }),
+          it.kind === 'search' ? h('span', { class: 'ico', 'aria-hidden': 'true' }, deptIcon('search', 18))
+            : h('span', { class: 'ico', 'aria-hidden': 'true', text: { recent: '↺', clear: '×' }[it.kind] || '▦' }),
           h('span', { class: 'lbl' }, h('span', { text: it.text }), it.sub ? h('span', { class: 'small muted', text: ' ' + it.sub }) : null));
         li.addEventListener('mousedown', function (e) { if (e.button) return; e.preventDefault(); go(it); });
         list.appendChild(li);
       });
       list.hidden = false;
       input.setAttribute('aria-expanded', 'true');
-      var n = items.filter(function (it) { return it.kind !== 'clear'; }).length;
+      var n = items.filter(function (it) { return it.kind !== 'clear' && it.kind !== 'search'; }).length;
       status.textContent = plural(n, 'suggestion') + '. Use up and down arrows to choose.';
     }
     input.addEventListener('input', render);
@@ -396,6 +402,7 @@
      Decorative only (the department name is always written next to them). */
   function circ(cx, cy, r) { return 'M' + (cx - r) + ' ' + cy + 'a' + r + ' ' + r + ' 0 1 0 ' + 2 * r + ' 0a' + r + ' ' + r + ' 0 1 0 ' + -2 * r + ' 0'; }
   var DEPT_ICONS = {
+    search: 'M10.5 4a6.5 6.5 0 1 0 0 13a6.5 6.5 0 1 0 0-13zM20 20l-4.8-4.8',
     dress: 'M9 3h6M10 3 9 8h6l-1-5M9 8 5 21h14L15 8',
     shirt: 'M8 3 3 6l2 4 3-1v12h8V9l3 1 2-4-5-3c-1 2-2 3-4 3S9 5 8 3z',
     sock: 'M8 3h6v9l4 4a3 3 0 0 1-4 4l-6-6V3zM8 7h6',
