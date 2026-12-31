@@ -89,9 +89,11 @@
   /* Zero-result help, built from the category ontology and this browser's recent searches:
      no extra API calls, so no Taobao cost. */
   function noResults(p, r) {
-    var box = h('div', { class: 'panel stack noresults', style: 'grid-column:1/-1' },
-      h('h2', { text: p.q ? 'No products found for “' + p.q + '”' : 'No products found here yet' }),
-      h('p', { class: 'muted', text: r.sample ? 'The preview catalogue is small. Live Taobao products appear once the store is connected.' : 'Try fewer or different words, or one of the suggestions below.' }));
+    var n = G.emptyNotice(p, r);
+    var box = h('div', { class: 'panel stack noresults', style: 'grid-column:1/-1', 'data-preview-empty': n.preview ? '1' : null },
+      n.preview ? h('span', { class: 'ptag', text: 'Preview' }) : null,
+      h('h2', { text: n.title }),
+      h('p', { class: 'muted', text: n.text }));
     if (p.q && p.c) {
       box.appendChild(h('div', null, h('button', { type: 'button', class: 'btn', text: 'Search all departments for “' + p.q + '”',
         onclick: function () { go({ c: '', page: 1 }); } })));

@@ -19,7 +19,7 @@ works on a phone first; accessible (labels, keyboard, contrast); no fake reviews
 - [x] 2026-12-27 Sample catalogue: 12 whole departments have no sample products and Shoes and Agricultural supplies were featured: the preview now hides featured links with nothing behind them, and home tiles put stocked departments first and mark empty ones "Not in the preview yet" (category list carries hasProducts in preview only)
 - [x] 2026-12-28 Preview "Did you mean" chips skip departments with no sample products, and the header search-scope menu never offers an empty one (it falls back to the parent department or to all departments); from hasProducts in the cached category list, live mode unchanged
 - [x] 2026-12-29 Preview search suggestions (typeahead) never offer a department with no sample products; an empty subcategory is swapped for its stocked department ("T-shirts and tops" -> Women's clothing, labelled "no T-shirts and tops in the preview yet"). Live mode unchanged, no API calls
-- [ ] Sample catalogue covers only 25 of 178 departments and subcategories, so most preview browsing ends on "nothing here yet"; until the Taobao key is on, consider a clearer preview banner on empty pages saying live search will fill them
+- [x] 2026-12-31 Preview empty pages explain themselves: a "Preview" tag and a named heading ("No USB drives and storage in the preview yet", "No sample products match “blue kettle”") saying only sample products are searched and live Taobao search will fill the page; with a price filter on, the filter is named as the likelier cause. Live wording unchanged, no API calls
 - [ ] Home page tiles: once the live catalogue is on, the "Not in the preview yet" marking disappears automatically; check the tile order then still puts the featured departments first
 - [ ] Department side list in the preview: mark or dim subcategories with no sample products (the browse response now carries hasProducts)
 - [ ] Furniture product pages: suggest sea freight first for bulky items (volume-priced), since air is priced by weight and minimum kg
@@ -35,6 +35,7 @@ works on a phone first; accessible (labels, keyboard, contrast); no fake reviews
 - [ ] Phone header: hide the header on scroll down and bring it back on scroll up (like Amazon) so results get the whole screen
 - [ ] Search box text is 15px, so iPhones zoom the page in when it is tapped: use 16px on phones for the search box (and check every other input)
 - [ ] Price filter inputs are 40px tall and the sort select is 40px: raise to 44px touch targets on phones to match the filter chips
+- [ ] Empty-page notice: "Remove price filter" button sits below the text; on phones put it first when the notice blames the price filter
 - [ ] Typeahead: the search-all row takes the top slot even when a department is an exact match ("Shoes"); consider putting an exact department match first and the search-all row second
 
 ## Decide

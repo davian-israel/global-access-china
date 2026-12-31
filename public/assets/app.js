@@ -257,6 +257,35 @@
     if (!shown) return '';
     return total && total > shown ? plural(total, 'product') : plural(shown, 'product') + ' on this page';
   }
+  /* Heading and message for an empty results or department page. In the preview (r.sample) the
+     page says plainly that only sample products are searched and that live Taobao search will fill
+     it, naming the department; with a price filter on, the filter is the likelier cause. Live text
+     is unchanged. Pure: no API calls. */
+  /* "Women's clothing" -> "women's clothing" mid-sentence, keeping USB, DIY, MC4, Wi-Fi, T-shirts. */
+  function lowerLabel(s) {
+    return String(s || '').split(' ').map(function (w) {
+      return /[A-Z0-9]/.test(w.slice(1)) || /^[A-Z]-/.test(w) ? w : w.toLowerCase();
+    }).join(' ');
+  }
+  function emptyNotice(p, r) {
+    var cat = r.category || r.within || null;
+    var name = cat && cat.en ? cat.en : '';
+    var filtered = !!(p.min || p.max);
+    if (!r.sample) {
+      return { preview: false, title: p.q ? 'No products found for “' + p.q + '”' : 'No products found here yet',
+        text: 'Try fewer or different words, or one of the suggestions below.' };
+    }
+    if (filtered) {
+      return { preview: true, title: p.q ? 'No sample products match “' + p.q + '” at this price' : 'No sample ' + (name ? lowerLabel(name) : 'products') + ' at this price',
+        text: 'Try removing the price filter. This preview has only a small set of sample products; live Taobao search switches on soon.' };
+    }
+    if (p.q) {
+      return { preview: true, title: 'No sample products match “' + p.q + '”' + (name ? ' in ' + name : ''),
+        text: 'This preview searches a small set of sample products only. When live Taobao search is switched on, this search runs on Taobao itself.' };
+    }
+    return { preview: true, title: name ? 'No ' + lowerLabel(name) + ' in the preview yet' : 'Nothing here in the preview yet',
+      text: 'This preview has only a small set of sample products, and none are in ' + (name || 'this department') + ' yet. When live Taobao search is switched on, this page fills with ' + (name ? lowerLabel(name) : 'products') + ' from Taobao sellers.' };
+  }
   function departmentFor(q, deps) {
     var typed = words(q).map(stem);
     if (!typed.length) return null;
@@ -588,6 +617,6 @@
   };
 
   window.GAC = { h: h, api: api, activeFilters: activeFilters, scopeOptions: scopeOptions, listPrefs: listPrefs, viewed: viewed, notices: notices, money: money, qs: qs, cart: cart, config: config, productCard: productCard, showError: showError, categories: categories, excludedCategories: excludedCategories, categoryUrl: categoryUrl, thumb: thumb,
-    closestCategories: closestCategories, departmentFor: departmentFor, plural: plural, resultsCount: resultsCount, excludedFor: excludedFor, recentSearches: recent.read, clearRecentSearches: recent.clear, suggestFor: suggestFor, deptIcon: deptIcon, iconPath: iconPath, DEPT_ICONS: DEPT_ICONS };
+    closestCategories: closestCategories, departmentFor: departmentFor, plural: plural, resultsCount: resultsCount, emptyNotice: emptyNotice, lowerLabel: lowerLabel, excludedFor: excludedFor, recentSearches: recent.read, clearRecentSearches: recent.clear, suggestFor: suggestFor, deptIcon: deptIcon, iconPath: iconPath, DEPT_ICONS: DEPT_ICONS };
   document.addEventListener('DOMContentLoaded', function () { header(); footer(); });
 })();

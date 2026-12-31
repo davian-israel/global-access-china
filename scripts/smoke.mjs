@@ -221,6 +221,44 @@ await check('empty department offers a way on', async () => {
   throw new Error('no department with both stocked and empty sample subcategories to test');
 });
 
+await check('empty pages explain the preview', async () => {
+  // Runs the shipped emptyNotice on every ontology concept: no Taobao calls.
+  const js = await get('/assets/app.js'), shop = await get('/assets/shop.js');
+  assert(/G\.emptyNotice\(p, r\)/.test(shop) && /data-preview-empty/.test(shop), 'shop.js does not use emptyNotice');
+  const win = {};
+  new Function('window', 'document', js)(win, { addEventListener() {} });
+  const G = win.GAC;
+  const all = deps.flatMap((d) => [d, ...d.children]);
+  assert(all.length > 100, `only ${all.length} concepts to test`);
+  for (const c of all) {
+    const cat = { id: c.id, en: c.en };
+    const pv = G.emptyNotice({ q: '', c: c.id }, { sample: true, category: cat, items: [] });
+    assert(pv.preview && pv.title.toLowerCase().includes(c.en.toLowerCase()) && /preview/i.test(pv.title), `${c.id}: preview title "${pv.title}"`);
+    assert(pv.text.includes(c.en) && /live Taobao search/.test(pv.text), `${c.id}: preview text does not name it or live search`);
+    const lv = G.emptyNotice({ q: '', c: c.id }, { sample: false, category: cat, items: [] });
+    assert(!lv.preview && !/preview|sample/i.test(lv.title + lv.text), `${c.id}: live page mentions the preview`);
+  }
+  for (const [en, want] of [['USB drives and storage', 'No USB drives and storage in the preview yet'], ['Wi-Fi and networking', 'No Wi-Fi and networking in the preview yet'],
+    ['T-shirts and tops', 'No T-shirts and tops in the preview yet'], ["Women's clothing", "No women's clothing in the preview yet"], ['Tools, DIY and solar', 'No tools, DIY and solar in the preview yet']]) {
+    const t = G.emptyNotice({ q: '' }, { sample: true, category: { en } }).title;
+    assert(t === want, `"${en}" reads "${t}"`);
+  }
+  const sq = G.emptyNotice({ q: 'blue kettle', c: '' }, { sample: true, items: [] });
+  assert(sq.title === 'No sample products match “blue kettle”' && /runs on Taobao itself/.test(sq.text), `preview search: ${sq.title}`);
+  const sf = G.emptyNotice({ q: 'dress', c: '', max: '1' }, { sample: true, items: [] });
+  assert(/at this price/.test(sf.title) && /price filter/.test(sf.text), `preview price filter: ${sf.title}`);
+  const ls = G.emptyNotice({ q: 'blue kettle', c: '' }, { sample: false, items: [] });
+  assert(ls.title === 'No products found for “blue kettle”', `live search title changed: ${ls.title}`);
+  if (live) return `${all.length} concepts; live wording unchanged`;
+  // Preview: a real empty department response gets the named notice.
+  const empty = all.find((c) => c.hasProducts === false);
+  const r = await get('/api/catalog/browse/' + empty.id);
+  assert(r.sample && !r.items.length, `${empty.id} should be empty in the preview`);
+  const n = G.emptyNotice({ q: '', c: empty.id }, r);
+  assert(n.title === `No ${G.lowerLabel(empty.en)} in the preview yet`, `${empty.id}: "${n.title}"`);
+  return `${all.length} concepts; e.g. "${n.title}"`;
+});
+
 await check('shop the department link', async () => {
   // A search that names a department outright offers its page above the results; built from the ontology, no API calls.
   const js = await get('/assets/app.js');
