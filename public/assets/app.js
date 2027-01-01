@@ -286,6 +286,17 @@
     return { preview: true, title: name ? 'No ' + lowerLabel(name) + ' in the preview yet' : 'Nothing here in the preview yet',
       text: 'This preview has only a small set of sample products, and none are in ' + (name || 'this department') + ' yet. When live Taobao search is switched on, this page fills with ' + (name ? lowerLabel(name) : 'products') + ' from Taobao sellers.' };
   }
+  /** Home tile order. Featured departments come first: a department is featured when it, or one of its
+     subcategories, is a home row in taxonomy.ts (e.g. Beauty via Human hair wigs). Preview only: departments
+     with no sample products go last (hasProducts === false; live mode has no such field). Ontology order
+     is kept inside each group. */
+  function tileOrder(deps) {
+    var feat = function (d) { return !!d.featured || (d.children || []).some(function (c) { return !!c.featured; }); };
+    var rank = function (d) { return (d.hasProducts === false ? 2 : 0) + (feat(d) ? 0 : 1); };
+    return (deps || []).map(function (d, i) { return { d: d, i: i, r: rank(d) }; })
+      .sort(function (a, b) { return a.r - b.r || a.i - b.i; })
+      .map(function (x) { return x.d; });
+  }
   function departmentFor(q, deps) {
     var typed = words(q).map(stem);
     if (!typed.length) return null;
@@ -617,6 +628,6 @@
   };
 
   window.GAC = { h: h, api: api, activeFilters: activeFilters, scopeOptions: scopeOptions, listPrefs: listPrefs, viewed: viewed, notices: notices, money: money, qs: qs, cart: cart, config: config, productCard: productCard, showError: showError, categories: categories, excludedCategories: excludedCategories, categoryUrl: categoryUrl, thumb: thumb,
-    closestCategories: closestCategories, departmentFor: departmentFor, plural: plural, resultsCount: resultsCount, emptyNotice: emptyNotice, lowerLabel: lowerLabel, excludedFor: excludedFor, recentSearches: recent.read, clearRecentSearches: recent.clear, suggestFor: suggestFor, deptIcon: deptIcon, iconPath: iconPath, DEPT_ICONS: DEPT_ICONS };
+    closestCategories: closestCategories, departmentFor: departmentFor, plural: plural, resultsCount: resultsCount, emptyNotice: emptyNotice, tileOrder: tileOrder, lowerLabel: lowerLabel, excludedFor: excludedFor, recentSearches: recent.read, clearRecentSearches: recent.clear, suggestFor: suggestFor, deptIcon: deptIcon, iconPath: iconPath, DEPT_ICONS: DEPT_ICONS };
   document.addEventListener('DOMContentLoaded', function () { header(); footer(); });
 })();

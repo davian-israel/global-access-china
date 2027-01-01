@@ -259,6 +259,31 @@ await check('empty pages explain the preview', async () => {
   return `${all.length} concepts; e.g. "${n.title}"`;
 });
 
+await check('home tiles put featured departments first', async () => {
+  // Runs the shipped tileOrder on the real category list (cached ontology, no Taobao calls), in both modes.
+  const js = await get('/assets/app.js'), home = await get('/assets/home.js');
+  assert(/G\.tileOrder\(deps\)/.test(home), 'home.js does not order tiles with tileOrder');
+  const win = {};
+  new Function('window', 'document', js)(win, { addEventListener() {} });
+  const G = win.GAC;
+  const feat = (d) => !!d.featured || d.children.some((c) => c.featured);
+  const stocked = (d) => d.hasProducts !== false;
+  const order = G.tileOrder(deps);
+  assert(order.length === deps.length && new Set(order.map((d) => d.id)).size === deps.length, 'tiles lost or repeated a department');
+  const want = deps.filter((d) => stocked(d) && feat(d)).map((d) => d.id);
+  assert(want.length >= 3, `only ${want.length} stocked featured departments`);
+  const lead = order.slice(0, want.length).map((d) => d.id);
+  assert(lead.join() === want.join(), `first tiles ${lead.join()} should be ${want.join()}`);
+  const firstEmpty = order.findIndex((d) => !stocked(d));
+  assert(firstEmpty < 0 || order.slice(firstEmpty).every((d) => !stocked(d)), 'a stocked department comes after an empty one');
+  // Without hasProducts (live mode), featured still lead: including a department featured only through a subcategory.
+  const bare = deps.map(({ hasProducts, ...d }) => ({ ...d, children: d.children.map(({ hasProducts: _h, ...c }) => c) }));
+  const lo = G.tileOrder(bare), nf = bare.filter(feat).length;
+  assert(lo.slice(0, nf).every(feat) && !lo.slice(nf).some(feat), 'live order does not lead with featured departments');
+  assert(bare.some((d) => !d.featured && feat(d)), 'no department is featured through a subcategory (test lost its case)');
+  return `first: ${lead.join(', ')}`;
+});
+
 await check('shop the department link', async () => {
   // A search that names a department outright offers its page above the results; built from the ontology, no API calls.
   const js = await get('/assets/app.js');

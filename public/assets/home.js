@@ -16,10 +16,11 @@
     var tiles = document.getElementById('dept-tiles');
     G.categories().then(function (deps) {
       tiles.textContent = '';
-      // Preview only: departments with sample products come first; empty ones say so plainly
-      // (they open a page that points to nearby departments). Live mode has no hasProducts field.
+      // Featured departments first (from the ontology's home rows), in live mode too. Preview only:
+      // departments with no sample products go last and say so plainly (they open a page that points
+      // to nearby departments). Live mode has no hasProducts field.
       var empty = function (d) { return d.hasProducts === false; };
-      deps.filter(function (d) { return !empty(d); }).concat(deps.filter(empty)).forEach(function (d) {
+      G.tileOrder(deps).forEach(function (d) {
         var hint = empty(d) ? 'Not in the preview yet' : d.hint || '';
         tiles.appendChild(h('a', { class: 'tile' + (empty(d) ? ' tile-empty' : ''), href: G.categoryUrl(d.id), 'data-empty': empty(d) ? '1' : null },
           h('span', { class: 'tile-icon' }, G.deptIcon(d.icon, 26)), h('strong', { text: d.en }), h('span', { class: 'small muted', text: hint })));
