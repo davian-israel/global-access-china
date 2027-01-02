@@ -297,6 +297,14 @@
       .sort(function (a, b) { return a.r - b.r || a.i - b.i; })
       .map(function (x) { return x.d; });
   }
+  /** Home tiles in groups: "Featured departments" (featured per the ontology and, in the preview, stocked),
+     then "More departments", each in tileOrder order. When either group would be empty there is one untitled group. */
+  function tileGroups(deps) {
+    var feat = function (d) { return d.hasProducts !== false && (!!d.featured || (d.children || []).some(function (c) { return !!c.featured; })); };
+    var order = tileOrder(deps), top = order.filter(feat), rest = order.filter(function (d) { return !feat(d); });
+    if (!top.length || !rest.length) return order.length ? [{ title: '', items: order }] : [];
+    return [{ title: 'Featured departments', items: top }, { title: 'More departments', items: rest }];
+  }
   function departmentFor(q, deps) {
     var typed = words(q).map(stem);
     if (!typed.length) return null;
@@ -628,6 +636,6 @@
   };
 
   window.GAC = { h: h, api: api, activeFilters: activeFilters, scopeOptions: scopeOptions, listPrefs: listPrefs, viewed: viewed, notices: notices, money: money, qs: qs, cart: cart, config: config, productCard: productCard, showError: showError, categories: categories, excludedCategories: excludedCategories, categoryUrl: categoryUrl, thumb: thumb,
-    closestCategories: closestCategories, departmentFor: departmentFor, plural: plural, resultsCount: resultsCount, emptyNotice: emptyNotice, tileOrder: tileOrder, lowerLabel: lowerLabel, excludedFor: excludedFor, recentSearches: recent.read, clearRecentSearches: recent.clear, suggestFor: suggestFor, deptIcon: deptIcon, iconPath: iconPath, DEPT_ICONS: DEPT_ICONS };
+    closestCategories: closestCategories, departmentFor: departmentFor, plural: plural, resultsCount: resultsCount, emptyNotice: emptyNotice, tileOrder: tileOrder, tileGroups: tileGroups, lowerLabel: lowerLabel, excludedFor: excludedFor, recentSearches: recent.read, clearRecentSearches: recent.clear, suggestFor: suggestFor, deptIcon: deptIcon, iconPath: iconPath, DEPT_ICONS: DEPT_ICONS };
   document.addEventListener('DOMContentLoaded', function () { header(); footer(); });
 })();

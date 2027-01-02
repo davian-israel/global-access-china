@@ -262,7 +262,7 @@ await check('empty pages explain the preview', async () => {
 await check('home tiles put featured departments first', async () => {
   // Runs the shipped tileOrder on the real category list (cached ontology, no Taobao calls), in both modes.
   const js = await get('/assets/app.js'), home = await get('/assets/home.js');
-  assert(/G\.tileOrder\(deps\)/.test(home), 'home.js does not order tiles with tileOrder');
+  assert(/G\.tile(Order|Groups)\(deps\)/.test(home) && /var order = tileOrder\(deps\)/.test(js), 'home.js does not order tiles with tileOrder');
   const win = {};
   new Function('window', 'document', js)(win, { addEventListener() {} });
   const G = win.GAC;
@@ -282,6 +282,29 @@ await check('home tiles put featured departments first', async () => {
   assert(lo.slice(0, nf).every(feat) && !lo.slice(nf).some(feat), 'live order does not lead with featured departments');
   assert(bare.some((d) => !d.featured && feat(d)), 'no department is featured through a subcategory (test lost its case)');
   return `first: ${lead.join(', ')}`;
+});
+
+await check('home tiles show a Featured departments heading', async () => {
+  // Runs the shipped tileGroups on the real category list (cached ontology, no Taobao calls), in both modes.
+  const js = await get('/assets/app.js'), home = await get('/assets/home.js');
+  assert(/G\.tileGroups\(deps\)/.test(home) && /tile-group-title/.test(home) && /aria-labelledby/.test(home), 'home.js does not render labelled tile groups');
+  const win = {};
+  new Function('window', 'document', js)(win, { addEventListener() {} });
+  const G = win.GAC;
+  const feat = (d) => d.hasProducts !== false && (!!d.featured || d.children.some((c) => c.featured));
+  const flat = (gs) => gs.flatMap((g) => g.items.map((d) => d.id)).join();
+  for (const [mode, list] of [['this mode', deps], ['no hasProducts', deps.map(({ hasProducts, ...d }) => d)]]) {
+    const gs = G.tileGroups(list);
+    assert(gs.length === 2 && gs[0].title === 'Featured departments' && gs[1].title === 'More departments', `${mode}: groups ${gs.map((g) => g.title).join('|')}`);
+    assert(gs[0].items.every(feat) && !gs[1].items.some(feat), `${mode}: a tile is in the wrong group`);
+    assert(flat(gs) === G.tileOrder(list).map((d) => d.id).join(), `${mode}: groups lost, repeated or reordered a tile`);
+  }
+  // Nothing featured, or everything featured: one untitled grid, no empty heading.
+  const none = G.tileGroups(deps.map((d) => ({ ...d, featured: false, children: d.children.map((c) => ({ ...c, featured: false })) })));
+  assert(none.length === 1 && !none[0].title && none[0].items.length === deps.length, 'no featured departments should give one untitled group');
+  assert(G.tileGroups([]).length === 0, 'no departments should give no groups');
+  const gs = G.tileGroups(deps);
+  return `${gs[0].items.length} featured, ${gs[1].items.length} more`;
 });
 
 await check('shop the department link', async () => {

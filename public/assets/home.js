@@ -16,14 +16,23 @@
     var tiles = document.getElementById('dept-tiles');
     G.categories().then(function (deps) {
       tiles.textContent = '';
-      // Featured departments first (from the ontology's home rows), in live mode too. Preview only:
-      // departments with no sample products go last and say so plainly (they open a page that points
-      // to nearby departments). Live mode has no hasProducts field.
+      // Featured departments first, under their own heading (from the ontology's home rows), in live mode
+      // too. Preview only: departments with no sample products go last and say so plainly (they open a
+      // page that points to nearby departments). Live mode has no hasProducts field.
       var empty = function (d) { return d.hasProducts === false; };
-      G.tileOrder(deps).forEach(function (d) {
+      var tile = function (d) {
         var hint = empty(d) ? 'Not in the preview yet' : d.hint || '';
-        tiles.appendChild(h('a', { class: 'tile' + (empty(d) ? ' tile-empty' : ''), href: G.categoryUrl(d.id), 'data-empty': empty(d) ? '1' : null },
-          h('span', { class: 'tile-icon' }, G.deptIcon(d.icon, 26)), h('strong', { text: d.en }), h('span', { class: 'small muted', text: hint })));
+        return h('a', { class: 'tile' + (empty(d) ? ' tile-empty' : ''), href: G.categoryUrl(d.id), 'data-empty': empty(d) ? '1' : null },
+          h('span', { class: 'tile-icon' }, G.deptIcon(d.icon, 26)), h('strong', { text: d.en }), h('span', { class: 'small muted', text: hint }));
+      };
+      // Featured departments get their own heading so shoppers see which tiles are the main ones.
+      G.tileGroups(deps).forEach(function (g, i) {
+        var grid = h('div', { class: 'tiles' });
+        g.items.forEach(function (d) { grid.appendChild(tile(d)); });
+        if (!g.title) { tiles.appendChild(grid); return; }
+        var id = 'dept-group-' + i;
+        tiles.appendChild(h('section', { class: 'tile-group', 'aria-labelledby': id, 'data-group': g.title },
+          h('h3', { id: id, class: 'tile-group-title', text: g.title }), grid));
       });
     });
 
